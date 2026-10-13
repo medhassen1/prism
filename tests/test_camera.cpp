@@ -1,5 +1,6 @@
 #include "camera.h"
 #include "harness.h"
+#include "interval.h"
 
 using namespace prism;
 

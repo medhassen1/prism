@@ -196,6 +196,6 @@ TEST(cylinder_rotated_with_instance) {
     Instance lying(cyl, Mat4::rotate_z(kPi / 2));  // axis now along -X
     HitRecord rec;
     CHECK(lying.hit(Ray({-10, 0, 0}, {1, 0, 0}), kRange, rec));
-    CHECK_NEAR(rec.p.x, -0.0, 1e-9);
+    CHECK_NEAR(rec.p.x, -4.0, 1e-9);  // the far cap, since the axis runs from 0 to -4
     CHECK(lying.hit(Ray({0, 5, 0}, {0, -1, 0}), kRange, rec));
 }

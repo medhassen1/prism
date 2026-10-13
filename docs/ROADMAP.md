@@ -11,9 +11,11 @@
 - [x] Unit tests and golden-image checksum
 
 ## Day 2 - Meshes
-- [ ] BVH acceleration
-- [ ] Triangle meshes and OBJ loader
-- [ ] Instancing with transforms
+- [x] BVH acceleration (SAH, flat layout, scene-level and per-mesh)
+- [x] Triangle meshes, smooth shading and OBJ loader
+- [x] Mesh generators: icosphere, torus, grid
+- [x] Instancing with transforms; identical meshes share one BVH
+- [x] BVH equivalence tests, golden checksum, benchmark script
 
 ## Day 3 - Light transport
 - [ ] Textures (checker, noise, image)

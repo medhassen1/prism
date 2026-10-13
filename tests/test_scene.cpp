@@ -156,3 +156,13 @@ TEST(scene_later_material_definition_replaces_earlier) {
     CHECK_EQ(s.materials.size(), size_t(1));
     CHECK_EQ(s.materials["a"]->emitted(rec), Color(2, 2, 2));
 }
+
+TEST(scene_scale_and_rotate_x_modifiers) {
+    Scene s = parse_scene(std::string(kBase) + "sphere 0 0 0 1 m scale 3 1 1\n");
+    HitRecord rec;
+    CHECK(s.world.hit(Ray({10, 0, 0}, {-1, 0, 0}), Interval(0.001, kInfinity), rec));
+    CHECK_NEAR(rec.p.x, 3.0, 1e-9);  // stretched into an ellipsoid along x
+    Scene r = parse_scene(std::string(kBase) + "cylinder 0 0 0 0.5 2 capped m rotate_x 90\n");
+    CHECK(r.world.hit(Ray({0, 0, 10}, {0, 0, -1}), Interval(0.001, kInfinity), rec));
+    CHECK(std::fabs(rec.p.y) < 0.51);  // the axis now lies along z, so the top view is a circle
+}

@@ -1,0 +1,181 @@
+#include "cli.h"
+
+#include <chrono>
+#include <cstdlib>
+#include <iostream>
+
+#include "image.h"
+#include "render.h"
+#include "scene.h"
+
+namespace prism {
+
+const char* const kUsage =
+    "usage: prism SCENE [options]\n"
+    "\n"
+    "options:\n"
+    "  -o, --output FILE   output image, .ppm or .png (default out.ppm)\n"
+    "  -w, --width N       image width in pixels (default 400)\n"
+    "  -H, --height N      image height; derived from the aspect ratio when omitted\n"
+    "  -s, --samples N     samples per pixel (default 50)\n"
+    "  -d, --depth N       maximum ray bounces (default 20)\n"
+    "      --seed N        random seed (default 1)\n"
+    "      --tonemap M     none, reinhard or aces\n"
+    "  -q, --quiet         no progress output\n"
+    "  -h, --help          show this help\n"
+    "      --version       print the version\n";
+
+namespace {
+
+bool parse_int(const std::string& s, long long lo, long long hi, long long& out) {
+    if (s.empty()) return false;
+    char* end = nullptr;
+    long long v = std::strtoll(s.c_str(), &end, 10);
+    if (*end != '\0' || v < lo || v > hi) return false;
+    out = v;
+    return true;
+}
+
+bool ends_with(const std::string& s, const std::string& suffix) {
+    return s.size() >= suffix.size() && s.compare(s.size() - suffix.size(), suffix.size(), suffix) == 0;
+}
+
+}  // namespace
+
+bool parse_args(const std::vector<std::string>& args, CliOptions& o, std::string& error) {
+    for (size_t i = 0; i < args.size(); ++i) {
+        const std::string& a = args[i];
+        auto value = [&](const char* name, std::string& dst) {
+            if (i + 1 >= args.size()) {
+                error = std::string("missing value for ") + name;
+                return false;
+            }
+            dst = args[++i];
+            return true;
+        };
+        auto int_value = [&](const char* name, long long lo, long long hi, long long& dst) {
+            std::string s;
+            if (!value(name, s)) return false;
+            if (!parse_int(s, lo, hi, dst)) {
+                error = std::string("invalid value for ") + name + ": '" + s + "'";
+                return false;
+            }
+            return true;
+        };
+        long long n = 0;
+        if (a == "-h" || a == "--help") {
+            o.help = true;
+        } else if (a == "--version") {
+            o.version = true;
+        } else if (a == "-q" || a == "--quiet") {
+            o.quiet = true;
+        } else if (a == "-o" || a == "--output") {
+            if (!value("--output", o.output_path)) return false;
+        } else if (a == "-w" || a == "--width") {
+            if (!int_value("--width", 1, 16384, n)) return false;
+            o.width = static_cast<int>(n);
+            o.width_given = true;
+        } else if (a == "-H" || a == "--height") {
+            if (!int_value("--height", 1, 16384, n)) return false;
+            o.height = static_cast<int>(n);
+        } else if (a == "-s" || a == "--samples") {
+            if (!int_value("--samples", 1, 1000000, n)) return false;
+            o.samples = static_cast<int>(n);
+            o.samples_given = true;
+        } else if (a == "-d" || a == "--depth") {
+            if (!int_value("--depth", 1, 1000, n)) return false;
+            o.depth = static_cast<int>(n);
+            o.depth_given = true;
+        } else if (a == "--seed") {
+            if (!int_value("--seed", 0, 9223372036854775807ll, n)) return false;
+            o.seed = static_cast<unsigned long long>(n);
+        } else if (a == "--tonemap") {
+            std::string m;
+            if (!value("--tonemap", m)) return false;
+            if (m == "none") o.tone = ToneMap::kNone;
+            else if (m == "reinhard") o.tone = ToneMap::kReinhard;
+            else if (m == "aces") o.tone = ToneMap::kAces;
+            else {
+                error = "unknown tone map '" + m + "'";
+                return false;
+            }
+            o.tone_given = true;
+        } else if (!a.empty() && a[0] == '-') {
+            error = "unknown option '" + a + "'";
+            return false;
+        } else if (o.scene_path.empty()) {
+            o.scene_path = a;
+        } else {
+            error = "unexpected argument '" + a + "'";
+            return false;
+        }
+    }
+    if (!o.help && !o.version && o.scene_path.empty()) {
+        error = "no scene file given";
+        return false;
+    }
+    return true;
+}
+
+int run_cli(const std::vector<std::string>& args, std::ostream& out, std::ostream& err) {
+    CliOptions o;
+    std::string error;
+    if (!parse_args(args, o, error)) {
+        err << "prism: " << error << "\n\n" << kUsage;
+        return 2;
+    }
+    if (o.help) {
+        out << kUsage;
+        return 0;
+    }
+    if (o.version) {
+        out << "prism " << kVersion << "\n";
+        return 0;
+    }
+
+    Scene scene;
+    try {
+        scene = load_scene(o.scene_path);
+    } catch (const SceneError& e) {
+        err << o.scene_path << ": " << e.what() << "\n";
+        return 3;
+    } catch (const std::exception& e) {
+        err << "prism: " << e.what() << "\n";
+        return 66;
+    }
+
+    RenderSettings requested;
+    requested.width = o.width;
+    requested.height = o.height;
+    requested.samples = o.samples;
+    requested.max_depth = o.depth;
+    requested.seed = o.seed;
+    RenderSettings settings =
+        resolve_settings(scene, requested, o.width_given || o.height > 0, o.samples_given, o.depth_given);
+    if (!o.tone_given) o.tone = scene.tone_map;
+
+    auto start = std::chrono::steady_clock::now();
+    int last_pct = -1;
+    Image img = render(scene, settings, [&](int done, int total) {
+        if (o.quiet) return;
+        int pct = done * 100 / total;
+        if (pct != last_pct && pct % 10 == 0) {
+            err << "rendering " << pct << "%\n";
+            last_pct = pct;
+        }
+    });
+    double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+
+    std::string bytes = ends_with(o.output_path, ".png") ? encode_png(img, o.tone) : encode_ppm(img, o.tone);
+    if (!write_file(o.output_path, bytes)) {
+        err << "prism: cannot write '" << o.output_path << "'\n";
+        return 73;
+    }
+    if (!o.quiet) {
+        out << "wrote " << o.output_path << " (" << img.width() << "x" << img.height() << ", "
+            << settings.samples << " spp, " << secs << "s)\n";
+    }
+    return 0;
+}
+
+}  // namespace prism

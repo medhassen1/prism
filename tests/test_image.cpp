@@ -80,3 +80,17 @@ TEST(png_splits_large_images_into_multiple_stored_blocks) {
 TEST(write_file_reports_failure) {
     CHECK(!write_file("/nonexistent-dir/for/prism/test.ppm", "x"));
 }
+
+TEST(image_stats) {
+    Image img(2, 2);
+    img.at(0, 0) = {1, 1, 1};
+    img.at(1, 0) = {3, 3, 3};
+    ImageStats st = img.stats();
+    CHECK_NEAR(st.mean_luminance, 1.0, 1e-9);
+    CHECK_NEAR(st.max_luminance, 3.0, 1e-9);
+    CHECK_EQ(st.non_finite, size_t(0));
+    img.at(1, 1) = {std::nan(""), 0, 0};
+    img.at(0, 1) = {INFINITY, 0, 0};
+    CHECK_EQ(img.stats().non_finite, size_t(2));
+    CHECK_EQ(Image().stats().non_finite, size_t(0));
+}

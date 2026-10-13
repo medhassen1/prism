@@ -139,3 +139,20 @@ TEST(scene_new_shape_errors) {
     CHECK(throws_with(std::string(kBase) + "cylinder 0 0 0 1 2 hollow m\n", "expected 'capped' or 'open'", 2));
     CHECK(throws_with(std::string(kBase) + "cylinder 0 0 0 1 0 open m\n", "must be positive", 2));
 }
+
+TEST(background_defaults_to_sky_gradient) {
+    Background bg;
+    Color up = bg.sample({0, 1, 0});
+    Color down = bg.sample({0, -1, 0});
+    CHECK(up.z >= up.x);
+    CHECK_EQ(down, Color(1, 1, 1));
+    // direction length does not matter
+    CHECK_EQ(bg.sample({0, 100, 0}), up);
+}
+
+TEST(scene_later_material_definition_replaces_earlier) {
+    Scene s = parse_scene("material a emissive 1 1 1\nmaterial a emissive 2 2 2\n");
+    HitRecord rec;
+    CHECK_EQ(s.materials.size(), size_t(1));
+    CHECK_EQ(s.materials["a"]->emitted(rec), Color(2, 2, 2));
+}

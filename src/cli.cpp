@@ -24,6 +24,8 @@ const char* const kUsage =
     "      --tonemap M     none, reinhard or aces\n"
     "  -q, --quiet         no progress output\n"
     "      --ascii         also print a terminal preview of the result\n"
+    "      --no-bvh        test every object per ray instead of using the BVH\n"
+    "      --stats         print scene and acceleration structure statistics\n"
     "  -h, --help          show this help\n"
     "      --version       print the version\n";
 
@@ -73,6 +75,10 @@ bool parse_args(const std::vector<std::string>& args, CliOptions& o, std::string
             o.quiet = true;
         } else if (a == "--ascii") {
             o.ascii = true;
+        } else if (a == "--no-bvh") {
+            o.no_bvh = true;
+        } else if (a == "--stats") {
+            o.stats = true;
         } else if (a == "-o" || a == "--output") {
             if (!value("--output", o.output_path)) return false;
         } else if (a == "-w" || a == "--width") {
@@ -146,6 +152,20 @@ int run_cli(const std::vector<std::string>& args, std::ostream& out, std::ostrea
     } catch (const std::exception& e) {
         err << "prism: " << e.what() << "\n";
         return 66;
+    }
+
+    if (o.no_bvh) scene.drop_accel();
+    if (o.stats) {
+        out << "objects: " << scene.world.size() << "\n";
+        if (scene.accel) {
+            const BVH::Stats& b = scene.bvh_stats;
+            out << "bvh: " << b.objects << " bounded objects, " << b.nodes << " nodes, " << b.leaves
+                << " leaves, depth " << b.max_depth << ", largest leaf " << b.max_leaf_size
+                << ", SAH cost " << b.sah_cost << "\n";
+            out << "unbounded objects: " << scene.unbounded_objects << "\n";
+        } else {
+            out << "bvh: off\n";
+        }
     }
 
     RenderSettings requested;

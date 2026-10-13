@@ -20,6 +20,8 @@ struct CliOptions {
     ToneMap tone = ToneMap::kNone;
     bool quiet = false;
     bool ascii = false;
+    bool no_bvh = false;
+    bool stats = false;
     bool help = false;
     bool version = false;
 };

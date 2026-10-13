@@ -60,23 +60,35 @@ TEST(mesh_data_vertex_normals_follow_winding) {
     MeshData m = quad();
     m.compute_vertex_normals();
     CHECK_EQ(m.normals.size(), size_t(4));
-    // Winding (0,2,1) is clockwise seen from +y, so the normal points down.
+    // Winding (0,2,1) gives a cross product along +y.
     for (const auto& n : m.normals) {
-        CHECK_NEAR(n.y, -1, 1e-12);
+        CHECK_NEAR(n.y, 1, 1e-12);
         CHECK_NEAR(n.length(), 1, 1e-12);
     }
+    m.triangles = {{0, 1, 2}, {0, 2, 3}};  // reversed winding flips the normals
+    m.compute_vertex_normals();
+    CHECK_NEAR(m.normals[0].y, -1, 1e-12);
 }
 
 TEST(mesh_data_vertex_normals_average_adjacent_faces) {
-    // A tent: two faces meeting at a ridge; the ridge vertices get the mean normal.
+    // A square pyramid: the apex normal is the symmetric average, pointing straight up,
+    // and each base corner leans outward.
     MeshData m;
-    m.positions = {{-1, 0, 0}, {0, 1, 0}, {1, 0, 0}, {-1, 0, 1}, {0, 1, 1}, {1, 0, 1}};
-    m.triangles = {{0, 3, 1}, {1, 3, 4}, {1, 4, 2}, {2, 4, 5}};
+    m.positions = {{0, 1, 0}, {1, 0, 1}, {1, 0, -1}, {-1, 0, -1}, {-1, 0, 1}};
+    m.triangles = {{0, 1, 2}, {0, 2, 3}, {0, 3, 4}, {0, 4, 1}};
     m.compute_vertex_normals();
-    CHECK_NEAR(m.normals[1].x, 0, 1e-9);  // ridge normal is vertical
-    CHECK_NEAR(m.normals[1].y, 1, 1e-9);
-    CHECK(m.normals[0].x < 0);
-    CHECK(m.normals[2].x > 0);
+    CHECK_NEAR(m.normals[0].x, 0, 1e-12);
+    CHECK_NEAR(m.normals[0].y, 1, 1e-12);
+    CHECK_NEAR(m.normals[0].z, 0, 1e-12);
+    CHECK(m.normals[1].x > 0 && m.normals[1].z > 0 && m.normals[1].y > 0);
+    CHECK(m.normals[3].x < 0 && m.normals[3].z < 0);
+}
+
+TEST(mesh_data_unreferenced_vertices_get_a_default_normal) {
+    MeshData m = quad();
+    m.positions.push_back({9, 9, 9});
+    m.compute_vertex_normals();
+    CHECK(m.normals[4] == Vec3(0, 1, 0));
 }
 
 TEST(mesh_data_fit_centres_and_scales) {

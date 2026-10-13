@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <cmath>
 #include <memory>
 
@@ -32,6 +33,16 @@ public:
         rec.v = 0;
         rec.set_face_normal(r, normal_);
         rec.material = material_.get();
+        return true;
+    }
+
+    bool bounding_box(AABB& box) const override {
+        // The disk lies in a plane; a sphere-ish cube of side 2r around the centre is a safe bound,
+        // but tightening along the normal keeps the BVH useful for large flat disks.
+        Vec3 e{radius_ * std::sqrt(std::max(0.0, 1 - normal_.x * normal_.x)),
+               radius_ * std::sqrt(std::max(0.0, 1 - normal_.y * normal_.y)),
+               radius_ * std::sqrt(std::max(0.0, 1 - normal_.z * normal_.z))};
+        box = AABB(center_ - e, center_ + e).padded(1e-6);
         return true;
     }
 

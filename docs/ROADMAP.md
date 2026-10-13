@@ -2,13 +2,13 @@
 
 ## Day 1 - Core renderer
 - [x] Scaffold, build, CI
-- [ ] Vec3, Ray, Interval, Mat4, RNG
-- [ ] Sphere, plane, triangle, box; hittable list
-- [ ] Thin-lens camera
-- [ ] Lambertian, metal, dielectric, emissive materials
-- [ ] Tone mapping, PPM and PNG writers
-- [ ] Scene file parser, CLI, example scenes
-- [ ] Unit tests and golden-image checksum
+- [x] Vec3, Ray, Interval, Mat4, RNG
+- [x] Sphere, plane, triangle, box, disk, ring, cylinder, quad; hittable list; instances
+- [x] Thin-lens camera
+- [x] Lambertian, metal, dielectric, emissive materials
+- [x] Tone mapping, PPM and PNG writers
+- [x] Scene file parser, CLI (with ASCII preview and image stats), six example scenes
+- [x] Unit tests and golden-image checksum
 
 ## Day 2 - Meshes
 - [ ] BVH acceleration

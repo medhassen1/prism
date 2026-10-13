@@ -10,7 +10,7 @@ Color ray_color(const Ray& r, const Scene& scene, int depth, Rng& rng) {
 
     HitRecord rec;
     // A small epsilon avoids "shadow acne" from self-intersection.
-    if (!scene.world.hit(r, Interval(0.001, kInfinity), rec)) {
+    if (!scene.hit(r, Interval(0.001, kInfinity), rec)) {
         return scene.background.sample(r.direction);
     }
 

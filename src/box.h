@@ -60,6 +60,11 @@ public:
         return true;
     }
 
+    bool bounding_box(AABB& box) const override {
+        box = AABB(min_, max_).padded(1e-9);
+        return true;
+    }
+
     const Point3& min() const { return min_; }
     const Point3& max() const { return max_; }
 

@@ -110,7 +110,7 @@ TEST(scene_load_reports_missing_file) {
 }
 
 TEST(bundled_scenes_all_parse) {
-    const char* names[] = {"spheres", "cornell", "dof", "triangles", "lights"};
+    const char* names[] = {"spheres", "cornell", "dof", "triangles", "lights", "gallery"};
     for (const char* n : names) {
         Scene s = load_scene(std::string(PRISM_SOURCE_DIR) + "/scenes/" + n + ".scene");
         CHECK(s.world.size() > 0);

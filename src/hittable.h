@@ -1,0 +1,32 @@
+#pragma once
+#include <memory>
+
+#include "interval.h"
+#include "ray.h"
+#include "vec3.h"
+
+namespace prism {
+
+class Material;
+
+struct HitRecord {
+    Point3 p;
+    Vec3 normal;  // always points against the incoming ray
+    double t = 0;
+    double u = 0, v = 0;
+    bool front_face = true;
+    const Material* material = nullptr;
+
+    void set_face_normal(const Ray& r, const Vec3& outward) {
+        front_face = dot(r.direction, outward) < 0;
+        normal = front_face ? outward : -outward;
+    }
+};
+
+class Hittable {
+public:
+    virtual ~Hittable() = default;
+    virtual bool hit(const Ray& r, Interval t_range, HitRecord& rec) const = 0;
+};
+
+}  // namespace prism

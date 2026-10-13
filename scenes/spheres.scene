@@ -1,0 +1,19 @@
+# Three spheres on a ground plane: matte, mirror and glass.
+image 400 225
+samples 50
+depth 20
+
+camera from 0 1.2 4  at 0 0.4 0  fov 40
+
+material ground lambertian 0.5 0.55 0.45
+material matte  lambertian 0.8 0.3 0.3
+material mirror metal 0.85 0.85 0.9 0.0
+material glass  dielectric 1.5
+material gold   metal 0.9 0.7 0.3 0.15
+
+plane  0 0 0  0 1 0  ground
+sphere 0 0.5 0  0.5  matte
+sphere -1.2 0.5 0  0.5  mirror
+sphere 1.2 0.5 0  0.5  glass
+sphere 1.2 0.5 0  -0.45  glass
+sphere 0.0 0.2 1.4  0.2  gold

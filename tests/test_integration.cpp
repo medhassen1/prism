@@ -89,7 +89,7 @@ TEST(mirror_reflects_the_scene_behind_the_camera) {
         "material mirror metal 1 1 1 0\n"
         "material red emissive 4 0 0\n"
         "sphere 0 0 0 1 mirror\n"
-        "sphere 0 0 20 3 red\n");  // behind the camera, only visible via the mirror
+        "sphere 0 0 60 40 red\n");  // huge light behind the camera, visible only in the convex mirror
     RenderSettings rs;
     rs.width = 11;
     rs.height = 11;

@@ -1,0 +1,18 @@
+# Roughly 60,000 triangles. Try: prism scenes/bvh_stress.scene --stats  versus  --no-bvh.
+image 320 180
+samples 8
+depth 8
+
+camera from 0 4 10  at 0 0.5 0  fov 40
+background sky
+
+material floor lambertian 0.4 0.5 0.4
+material rock  lambertian 0.7 0.6 0.5
+material chrome metal 0.9 0.9 0.95 0.02
+material red   lambertian 0.8 0.2 0.2
+
+grid 0 -1 0  24 140 floor wave 0.5 0.9 smooth
+icosphere -3 1.2 0  2.2 5 rock smooth
+icosphere 3 1.2 0  2.2 5 chrome smooth
+icosphere 0 2.8 -2  1.6 5 red smooth
+torus 0 0.5 2.5  1.5 0.45 chrome smooth rotate_x 80

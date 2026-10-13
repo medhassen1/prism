@@ -370,6 +370,12 @@ void parse_line(Scene& scene, Tokens& t) {
 
 }  // namespace
 
+size_t Scene::mesh_triangle_count() const {
+    size_t n = 0;
+    for (const auto& entry : mesh_cache) n += static_cast<const Mesh*>(entry.second.get())->data().triangle_count();
+    return n;
+}
+
 void Scene::drop_accel() {
     accel.reset();
     bvh_stats = {};

@@ -63,6 +63,9 @@ struct Scene {
         return target.hit(r, t_range, rec);
     }
 
+    /// Triangles across the distinct meshes (shared meshes are counted once).
+    size_t mesh_triangle_count() const;
+
     /// Put all bounded objects into a BVH; unbounded ones (planes) stay in a side list.
     void build_accel();
     /// Forget the BVH and turn off the ones inside meshes, so rays test every object and

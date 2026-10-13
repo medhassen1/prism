@@ -67,6 +67,13 @@ public:
         return true;
     }
 
+    bool bounding_box(AABB& box) const override {
+        box = AABB(Point3(c_.x - radius_, c_.y, c_.z - radius_),
+                   Point3(c_.x + radius_, c_.y + height_, c_.z + radius_))
+                  .padded(1e-9);
+        return true;
+    }
+
 private:
     Point3 c_;
     double radius_, height_;

@@ -1,0 +1,227 @@
+#include "scene.h"
+
+#include <cstdlib>
+#include <fstream>
+#include <functional>
+#include <sstream>
+#include <vector>
+
+#include "box.h"
+#include "instance.h"
+#include "plane.h"
+#include "sphere.h"
+#include "triangle.h"
+
+namespace prism {
+
+namespace {
+
+struct Tokens {
+    std::vector<std::string> words;
+    size_t pos = 0;
+    int line;
+
+    bool done() const { return pos >= words.size(); }
+    const std::string& peek() const { return words[pos]; }
+
+    std::string word(const char* what) {
+        if (done()) throw SceneError(line, std::string("expected ") + what);
+        return words[pos++];
+    }
+    double number(const char* what) {
+        std::string w = word(what);
+        char* end = nullptr;
+        double v = std::strtod(w.c_str(), &end);
+        if (end == w.c_str() || *end != '\0') {
+            throw SceneError(line, std::string("expected a number for ") + what + ", got '" + w + "'");
+        }
+        return v;
+    }
+    int integer(const char* what) {
+        double v = number(what);
+        if (v != static_cast<int>(v)) throw SceneError(line, std::string(what) + " must be an integer");
+        return static_cast<int>(v);
+    }
+    Vec3 vec(const char* what) {
+        double x = number(what), y = number(what), z = number(what);
+        return {x, y, z};
+    }
+    void expect_end() {
+        if (!done()) throw SceneError(line, "unexpected extra token '" + peek() + "'");
+    }
+};
+
+std::vector<std::string> split(const std::string& s) {
+    std::vector<std::string> out;
+    std::istringstream in(s);
+    std::string w;
+    while (in >> w) out.push_back(w);
+    return out;
+}
+
+std::shared_ptr<Material> find_material(Scene& scene, Tokens& t) {
+    std::string name = t.word("material name");
+    auto it = scene.materials.find(name);
+    if (it == scene.materials.end()) throw SceneError(t.line, "unknown material '" + name + "'");
+    return it->second;
+}
+
+/// Trailing `rotate_x|rotate_y|rotate_z DEG`, `scale X Y Z`, `translate X Y Z` modifiers.
+std::shared_ptr<Hittable> apply_modifiers(std::shared_ptr<Hittable> obj, Tokens& t) {
+    Mat4 m = Mat4::identity();
+    bool any = false;
+    while (!t.done()) {
+        std::string kw = t.word("modifier");
+        any = true;
+        if (kw == "rotate_x") m = Mat4::rotate_x(degrees_to_radians(t.number("angle"))) * m;
+        else if (kw == "rotate_y") m = Mat4::rotate_y(degrees_to_radians(t.number("angle"))) * m;
+        else if (kw == "rotate_z") m = Mat4::rotate_z(degrees_to_radians(t.number("angle"))) * m;
+        else if (kw == "scale") m = Mat4::scale(t.vec("scale")) * m;
+        else if (kw == "translate") m = Mat4::translate(t.vec("translate")) * m;
+        else throw SceneError(t.line, "unknown modifier '" + kw + "'");
+    }
+    return any ? std::make_shared<Instance>(std::move(obj), m) : obj;
+}
+
+void parse_material(Scene& scene, Tokens& t) {
+    std::string name = t.word("material name");
+    std::string kind = t.word("material kind");
+    std::shared_ptr<Material> mat;
+    if (kind == "lambertian") {
+        mat = std::make_shared<Lambertian>(t.vec("albedo"));
+    } else if (kind == "metal") {
+        Color c = t.vec("albedo");
+        mat = std::make_shared<Metal>(c, t.number("fuzz"));
+    } else if (kind == "dielectric") {
+        double ior = t.number("refraction index");
+        if (ior <= 0) throw SceneError(t.line, "refraction index must be positive");
+        mat = std::make_shared<Dielectric>(ior);
+    } else if (kind == "emissive") {
+        mat = std::make_shared<Emissive>(t.vec("radiance"));
+    } else {
+        throw SceneError(t.line, "unknown material kind '" + kind + "'");
+    }
+    t.expect_end();
+    scene.materials[name] = std::move(mat);
+}
+
+void parse_camera(Scene& scene, Tokens& t) {
+    // Keyword/value pairs in any order: from, at, up, fov, aperture, focus.
+    while (!t.done()) {
+        std::string key = t.word("camera option");
+        CameraSettings& c = scene.camera;
+        if (key == "from") c.look_from = t.vec("from");
+        else if (key == "at") c.look_at = t.vec("at");
+        else if (key == "up") c.up = t.vec("up");
+        else if (key == "fov") c.vfov_degrees = t.number("fov");
+        else if (key == "aperture") c.aperture = t.number("aperture");
+        else if (key == "focus") c.focus_distance = t.number("focus");
+        else throw SceneError(t.line, "unknown camera option '" + key + "'");
+    }
+    if (scene.camera.vfov_degrees <= 0 || scene.camera.vfov_degrees >= 180) {
+        throw SceneError(t.line, "fov must be between 0 and 180 degrees");
+    }
+}
+
+void parse_line(Scene& scene, Tokens& t) {
+    std::string cmd = t.word("command");
+    if (cmd == "image") {
+        scene.width = t.integer("width");
+        scene.height = t.integer("height");
+        if (scene.width <= 0 || scene.height <= 0) throw SceneError(t.line, "image size must be positive");
+        t.expect_end();
+    } else if (cmd == "samples") {
+        scene.samples = t.integer("samples");
+        if (scene.samples <= 0) throw SceneError(t.line, "samples must be positive");
+        t.expect_end();
+    } else if (cmd == "depth") {
+        scene.max_depth = t.integer("depth");
+        if (scene.max_depth <= 0) throw SceneError(t.line, "depth must be positive");
+        t.expect_end();
+    } else if (cmd == "tonemap") {
+        std::string mode = t.word("tone map mode");
+        if (mode == "none") scene.tone_map = ToneMap::kNone;
+        else if (mode == "reinhard") scene.tone_map = ToneMap::kReinhard;
+        else if (mode == "aces") scene.tone_map = ToneMap::kAces;
+        else throw SceneError(t.line, "unknown tone map '" + mode + "'");
+        t.expect_end();
+    } else if (cmd == "background") {
+        std::string kind = t.word("background kind");
+        if (kind == "sky") {
+            scene.background = Background{};
+        } else if (kind == "color") {
+            scene.background.sky = false;
+            scene.background.top = t.vec("color");
+        } else if (kind == "gradient") {
+            scene.background.sky = true;
+            scene.background.bottom = t.vec("bottom colour");
+            scene.background.top = t.vec("top colour");
+        } else {
+            throw SceneError(t.line, "unknown background '" + kind + "'");
+        }
+        t.expect_end();
+    } else if (cmd == "camera") {
+        parse_camera(scene, t);
+    } else if (cmd == "material") {
+        parse_material(scene, t);
+    } else if (cmd == "sphere") {
+        Point3 c = t.vec("center");
+        double r = t.number("radius");
+        if (r <= 0) throw SceneError(t.line, "radius must be positive");
+        auto mat = find_material(scene, t);
+        scene.world.add(apply_modifiers(std::make_shared<Sphere>(c, r, mat), t));
+    } else if (cmd == "plane") {
+        Point3 p = t.vec("point");
+        Vec3 n = t.vec("normal");
+        if (n.near_zero()) throw SceneError(t.line, "plane normal must not be zero");
+        auto mat = find_material(scene, t);
+        scene.world.add(apply_modifiers(std::make_shared<Plane>(p, n, mat), t));
+    } else if (cmd == "triangle") {
+        Point3 a = t.vec("a"), b = t.vec("b"), c = t.vec("c");
+        auto mat = find_material(scene, t);
+        scene.world.add(apply_modifiers(std::make_shared<Triangle>(a, b, c, mat), t));
+    } else if (cmd == "box") {
+        Point3 lo = t.vec("min"), hi = t.vec("max");
+        auto mat = find_material(scene, t);
+        scene.world.add(apply_modifiers(std::make_shared<Box>(lo, hi, mat), t));
+    } else if (cmd == "quad") {
+        // A parallelogram from a corner and two edge vectors, built from two triangles.
+        Point3 q = t.vec("corner");
+        Vec3 u = t.vec("edge u"), v = t.vec("edge v");
+        auto mat = find_material(scene, t);
+        auto pair = std::make_shared<HittableList>();
+        pair->add(std::make_shared<Triangle>(q, q + u, q + u + v, mat));
+        pair->add(std::make_shared<Triangle>(q, q + u + v, q + v, mat));
+        scene.world.add(apply_modifiers(pair, t));
+    } else {
+        throw SceneError(t.line, "unknown command '" + cmd + "'");
+    }
+}
+
+}  // namespace
+
+Scene parse_scene(const std::string& text) {
+    Scene scene;
+    std::istringstream in(text);
+    std::string raw;
+    int line_no = 0;
+    while (std::getline(in, raw)) {
+        ++line_no;
+        auto hash = raw.find('#');
+        if (hash != std::string::npos) raw.erase(hash);
+        Tokens t{split(raw), 0, line_no};
+        if (t.words.empty()) continue;
+        parse_line(scene, t);
+    }
+    return scene;
+}
+
+Scene load_scene(const std::string& path) {
+    std::ifstream f(path);
+    if (!f) throw std::runtime_error("cannot open scene file '" + path + "'");
+    std::stringstream ss;
+    ss << f.rdbuf();
+    return parse_scene(ss.str());
+}
+
+}  // namespace prism

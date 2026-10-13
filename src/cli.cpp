@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <iostream>
 
+#include "ascii.h"
 #include "image.h"
 #include "render.h"
 #include "scene.h"
@@ -22,6 +23,7 @@ const char* const kUsage =
     "      --seed N        random seed (default 1)\n"
     "      --tonemap M     none, reinhard or aces\n"
     "  -q, --quiet         no progress output\n"
+    "      --ascii         also print a terminal preview of the result\n"
     "  -h, --help          show this help\n"
     "      --version       print the version\n";
 
@@ -69,6 +71,8 @@ bool parse_args(const std::vector<std::string>& args, CliOptions& o, std::string
             o.version = true;
         } else if (a == "-q" || a == "--quiet") {
             o.quiet = true;
+        } else if (a == "--ascii") {
+            o.ascii = true;
         } else if (a == "-o" || a == "--output") {
             if (!value("--output", o.output_path)) return false;
         } else if (a == "-w" || a == "--width") {
@@ -171,6 +175,7 @@ int run_cli(const std::vector<std::string>& args, std::ostream& out, std::ostrea
         err << "prism: cannot write '" << o.output_path << "'\n";
         return 73;
     }
+    if (o.ascii) out << to_ascii(img, 72, o.tone);
     if (!o.quiet) {
         out << "wrote " << o.output_path << " (" << img.width() << "x" << img.height() << ", "
             << settings.samples << " spp, " << secs << "s)\n";

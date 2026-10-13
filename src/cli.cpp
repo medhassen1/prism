@@ -157,6 +157,9 @@ int run_cli(const std::vector<std::string>& args, std::ostream& out, std::ostrea
     if (o.no_bvh) scene.drop_accel();
     if (o.stats) {
         out << "objects: " << scene.world.size() << "\n";
+        if (!scene.mesh_cache.empty()) {
+            out << "meshes: " << scene.mesh_cache.size() << " distinct, " << scene.mesh_triangle_count() << " triangles\n";
+        }
         if (scene.accel) {
             const BVH::Stats& b = scene.bvh_stats;
             out << "bvh: " << b.objects << " bounded objects, " << b.nodes << " nodes, " << b.leaves

@@ -3,6 +3,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 #include "bvh.h"
 #include "camera.h"
@@ -44,6 +45,13 @@ struct Scene {
     int width = 0, height = 0, samples = 0, max_depth = 0;
     std::map<std::string, std::shared_ptr<Material>> materials;
 
+    /// Directory that relative file references (OBJ paths) are resolved against.
+    std::string base_dir;
+    /// Meshes already built, keyed by their parameters, so repeated lines share one BVH.
+    std::map<std::string, std::shared_ptr<Hittable>> mesh_cache;
+    /// Non-fatal notes gathered while loading (for example unsupported OBJ directives).
+    std::vector<std::string> warnings;
+
     /// Acceleration structure over `world`; null until build_accel() runs.
     std::shared_ptr<Hittable> accel;
     BVH::Stats bvh_stats;
@@ -65,7 +73,7 @@ struct Scene {
     }
 };
 
-Scene parse_scene(const std::string& text);
+Scene parse_scene(const std::string& text, const std::string& base_dir = "");
 Scene load_scene(const std::string& path);
 
 }  // namespace prism

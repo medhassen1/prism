@@ -26,6 +26,20 @@ public:
         return any;
     }
 
+    /// Bounded only if every child is bounded.
+    bool bounding_box(AABB& box) const override {
+        AABB out;
+        for (const auto& o : objects_) {
+            AABB b;
+            if (!o->bounding_box(b)) return false;
+            out.expand(b);
+        }
+        box = out;
+        return !objects_.empty();
+    }
+
+    const std::vector<std::shared_ptr<Hittable>>& objects() const { return objects_; }
+
 private:
     std::vector<std::shared_ptr<Hittable>> objects_;
 };

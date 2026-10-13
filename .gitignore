@@ -1,6 +1,7 @@
 build/
 *.ppm
 *.png
+!docs/images/*.png
 !tests/data/*.ppm
 .vscode/
 .DS_Store

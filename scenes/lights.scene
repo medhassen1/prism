@@ -1,0 +1,20 @@
+# Emissive spheres as the only light sources over a dark floor.
+image 400 200
+samples 80
+depth 25
+tonemap reinhard
+background color 0.01 0.01 0.02
+
+camera from 0 1.2 4.5  at 0 0.6 0  fov 38
+
+material floor lambertian 0.3 0.3 0.35
+material warm emissive 8 4 1.5
+material cool emissive 1.5 3.5 9
+material pearl lambertian 0.9 0.9 0.9
+material mirror metal 0.95 0.95 0.95 0.0
+
+plane 0 0 0  0 1 0  floor
+sphere -1.4 0.4 0  0.4  warm
+sphere 1.4 0.4 0  0.4  cool
+sphere 0 0.6 -0.4  0.6  pearl
+sphere 0 0.25 1.6  0.25  mirror

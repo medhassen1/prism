@@ -226,6 +226,25 @@ void parse_line(Scene& scene, Tokens& t) {
 
 }  // namespace
 
+void Scene::build_accel() {
+    std::vector<std::shared_ptr<Hittable>> bounded, unbounded;
+    for (const auto& o : world.objects()) {
+        AABB box;
+        (o->bounding_box(box) ? bounded : unbounded).push_back(o);
+    }
+    if (bounded.size() < 2) {
+        drop_accel();
+        return;
+    }
+    auto bvh = std::make_shared<BVH>(std::move(bounded));
+    bvh_stats = bvh->stats();
+    unbounded_objects = unbounded.size();
+    auto combined = std::make_shared<HittableList>();
+    combined->add(bvh);
+    for (auto& u : unbounded) combined->add(std::move(u));
+    accel = std::move(combined);
+}
+
 Scene parse_scene(const std::string& text) {
     Scene scene;
     std::istringstream in(text);
@@ -239,6 +258,7 @@ Scene parse_scene(const std::string& text) {
         if (t.words.empty()) continue;
         parse_line(scene, t);
     }
+    scene.build_accel();
     return scene;
 }
 

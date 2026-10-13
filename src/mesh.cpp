@@ -86,14 +86,27 @@ Mesh::Mesh(std::shared_ptr<const MeshData> data, std::shared_ptr<Material> mater
     data_->validate();
     std::vector<std::shared_ptr<Hittable>> tris;
     tris.reserve(data_->triangle_count());
+    triangles_.reserve(data_->triangle_count());
     for (uint32_t i = 0; i < data_->triangle_count(); ++i) {
         tris.push_back(std::make_shared<MeshTriangle>(data_.get(), i, material_.get(), smooth_));
+        triangles_.push_back(tris.back().get());
     }
     bvh_ = std::make_unique<BVH>(std::move(tris));
 }
 
 bool Mesh::hit(const Ray& r, Interval t_range, HitRecord& rec) const {
-    return bvh_->hit(r, t_range, rec);
+    if (use_bvh_) return bvh_->hit(r, t_range, rec);
+    HitRecord tmp;
+    bool any = false;
+    double closest = t_range.max;
+    for (const Hittable* tri : triangles_) {
+        if (tri->hit(r, Interval(t_range.min, closest), tmp)) {
+            any = true;
+            closest = tmp.t;
+            rec = tmp;
+        }
+    }
+    return any;
 }
 
 bool Mesh::bounding_box(AABB& box) const {

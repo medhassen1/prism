@@ -15,5 +15,4 @@ plane  0 0 0  0 1 0  ground
 sphere 0 0.5 0  0.5  matte
 sphere -1.2 0.5 0  0.5  mirror
 sphere 1.2 0.5 0  0.5  glass
-sphere 1.2 0.5 0  -0.45  glass
 sphere 0.0 0.2 1.4  0.2  gold

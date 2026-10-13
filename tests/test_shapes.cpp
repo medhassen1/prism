@@ -135,3 +135,67 @@ TEST(hittable_list_returns_closest) {
     list.clear();
     CHECK(!list.hit(Ray({0, 0, 0}, {0, 0, -1}), kRange, rec));
 }
+
+#include "cylinder.h"
+#include "disk.h"
+
+TEST(disk_hit_inside_and_outside_radius) {
+    Disk d({0, 0, 0}, {0, 1, 0}, 1.0, mat());
+    HitRecord rec;
+    CHECK(d.hit(Ray({0.5, 3, 0}, {0, -1, 0}), kRange, rec));
+    CHECK_NEAR(rec.t, 3.0, 1e-9);
+    CHECK_NEAR(rec.u, 0.5, 1e-9);
+    CHECK(!d.hit(Ray({1.2, 3, 0}, {0, -1, 0}), kRange, rec));
+    CHECK(!d.hit(Ray({0, 3, 0}, {1, 0, 0}), kRange, rec));
+}
+
+TEST(disk_annulus_has_a_hole) {
+    Disk ring({0, 0, 0}, {0, 1, 0}, 2.0, mat(), 1.0);
+    HitRecord rec;
+    CHECK(!ring.hit(Ray({0.5, 3, 0}, {0, -1, 0}), kRange, rec));
+    CHECK(ring.hit(Ray({1.5, 3, 0}, {0, -1, 0}), kRange, rec));
+    CHECK(!ring.hit(Ray({2.5, 3, 0}, {0, -1, 0}), kRange, rec));
+}
+
+TEST(cylinder_side_hit_and_normal) {
+    Cylinder c({0, 0, 0}, 1.0, 2.0, false, mat());
+    HitRecord rec;
+    CHECK(c.hit(Ray({5, 1, 0}, {-1, 0, 0}), kRange, rec));
+    CHECK_NEAR(rec.t, 4.0, 1e-9);
+    CHECK_NEAR(rec.normal.x, 1.0, 1e-9);
+    CHECK_NEAR(rec.normal.y, 0.0, 1e-9);
+    CHECK(!c.hit(Ray({5, 2.5, 0}, {-1, 0, 0}), kRange, rec));  // above the top
+    CHECK(!c.hit(Ray({5, -0.5, 0}, {-1, 0, 0}), kRange, rec)); // below the base
+    CHECK(!c.hit(Ray({5, 1, 1.5}, {-1, 0, 0}), kRange, rec));  // beside it
+}
+
+TEST(cylinder_open_ends_let_rays_through_but_caps_block) {
+    Cylinder open({0, 0, 0}, 1.0, 2.0, false, mat());
+    Cylinder closed({0, 0, 0}, 1.0, 2.0, true, mat());
+    HitRecord rec;
+    Ray down({0, 5, 0}, {0, -1, 0});
+    CHECK(!open.hit(down, kRange, rec));
+    CHECK(closed.hit(down, kRange, rec));
+    CHECK_NEAR(rec.t, 3.0, 1e-9);
+    CHECK_NEAR(rec.normal.y, 1.0, 1e-9);
+    CHECK(closed.hit(Ray({0, -5, 0}, {0, 1, 0}), kRange, rec));
+    CHECK_NEAR(rec.normal.y, -1.0, 1e-9);
+}
+
+TEST(cylinder_from_inside_sees_inner_wall) {
+    Cylinder c({0, 0, 0}, 1.0, 2.0, false, mat());
+    HitRecord rec;
+    CHECK(c.hit(Ray({0, 1, 0}, {1, 0, 0}), kRange, rec));
+    CHECK_NEAR(rec.t, 1.0, 1e-9);
+    CHECK(!rec.front_face);
+    CHECK_NEAR(rec.normal.x, -1.0, 1e-9);
+}
+
+TEST(cylinder_rotated_with_instance) {
+    auto cyl = std::make_shared<Cylinder>(Point3(0, 0, 0), 0.5, 4.0, true, mat());
+    Instance lying(cyl, Mat4::rotate_z(kPi / 2));  // axis now along -X
+    HitRecord rec;
+    CHECK(lying.hit(Ray({-10, 0, 0}, {1, 0, 0}), kRange, rec));
+    CHECK_NEAR(rec.p.x, -0.0, 1e-9);
+    CHECK(lying.hit(Ray({0, 5, 0}, {0, -1, 0}), kRange, rec));
+}

@@ -178,6 +178,14 @@ TEST(cli_parses_acceleration_flags) {
     CHECK(!d.stats);
 }
 
+TEST(cli_stats_counts_mesh_triangles) {
+    std::string scene = std::string(PRISM_SOURCE_DIR) + "/scenes/meshes.scene";
+    std::ostringstream out, err;
+    CHECK_EQ(run_cli({scene, "-w", "8", "-H", "4", "-s", "1", "-q", "--stats", "-o", tmp("meshstats.ppm")}, out, err), 0);
+    CHECK(out.str().find("meshes: ") != std::string::npos);
+    CHECK(out.str().find(" triangles") != std::string::npos);
+}
+
 TEST(cli_stats_reports_bvh_and_no_bvh_turns_it_off) {
     std::string scene = std::string(PRISM_SOURCE_DIR) + "/scenes/gallery.scene";
     std::ostringstream out, err;

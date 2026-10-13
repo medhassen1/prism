@@ -1,4 +1,5 @@
 #include "harness.h"
+#include "mesh.h"
 #include "render.h"
 
 using namespace prism;
@@ -122,5 +123,39 @@ TEST(bvh_and_brute_force_render_identical_images) {
                 worst = std::max(worst, std::max({std::fabs(d.x), std::fabs(d.y), std::fabs(d.z)}));
             }
         CHECK_NEAR(worst, 0, 1e-9);
+    }
+}
+
+TEST(mesh_scenes_render_the_same_with_and_without_bvhs) {
+    for (const char* n : {"meshes", "models"}) {
+        Scene fast = load_scene(std::string(PRISM_SOURCE_DIR) + "/scenes/" + n + ".scene");
+        Scene slow = fast;
+        slow.drop_accel();
+        for (const auto& entry : slow.mesh_cache) {
+            CHECK(!static_cast<Mesh*>(entry.second.get())->use_bvh());
+        }
+        RenderSettings rs;
+        rs.width = 24;
+        rs.height = 14;
+        rs.samples = 1;
+        rs.max_depth = 4;
+        rs.seed = 3;
+        Image a = render(fast, rs);
+        Image b = render(slow, rs);
+        double worst = 0;
+        for (int y = 0; y < a.height(); ++y)
+            for (int x = 0; x < a.width(); ++x) {
+                Color d = a.at(x, y) - b.at(x, y);
+                worst = std::max(worst, std::max({std::fabs(d.x), std::fabs(d.y), std::fabs(d.z)}));
+            }
+        CHECK_NEAR(worst, 0, 1e-9);
+    }
+}
+
+TEST(mesh_scenes_render_visible_content) {
+    for (const char* n : {"meshes", "models", "bvh_stress"}) {
+        Image img = render_bundled(n, 40, 3);
+        CHECK(luminance(img.average()) > 0.05);
+        CHECK(img.stats().non_finite == 0);
     }
 }

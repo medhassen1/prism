@@ -86,3 +86,26 @@ TEST(rng_sampling_helpers) {
         CHECK(dot(r.on_hemisphere({0, 1, 0}), Vec3(0, 1, 0)) > 0);
     }
 }
+
+#include <sstream>
+
+TEST(vec3_lerp_and_stream) {
+    CHECK_EQ(lerp(Vec3(0, 0, 0), Vec3(10, 20, 30), 0.5), Vec3(5, 10, 15));
+    CHECK_EQ(lerp(Vec3(1, 1, 1), Vec3(3, 3, 3), 0.0), Vec3(1, 1, 1));
+    CHECK_EQ(lerp(Vec3(1, 1, 1), Vec3(3, 3, 3), 1.0), Vec3(3, 3, 3));
+    std::ostringstream os;
+    os << Vec3(1, 2.5, -3);
+    CHECK_EQ(os.str(), std::string("(1, 2.5, -3)"));
+}
+
+TEST(vec3_compound_assignment_and_index) {
+    Vec3 v{1, 2, 3};
+    v += Vec3(1, 1, 1);
+    v -= Vec3(0, 1, 0);
+    v *= 2;
+    v /= 4;
+    CHECK_EQ(v, Vec3(1, 1, 2));
+    v[1] = 9;
+    CHECK_EQ(v.y, 9.0);
+    CHECK(v != Vec3(1, 1, 2));
+}

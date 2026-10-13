@@ -1,6 +1,7 @@
 #pragma once
 #include <memory>
 
+#include "aabb.h"
 #include "interval.h"
 #include "ray.h"
 #include "vec3.h"
@@ -27,6 +28,13 @@ class Hittable {
 public:
     virtual ~Hittable() = default;
     virtual bool hit(const Ray& r, Interval t_range, HitRecord& rec) const = 0;
+
+    /// Fill `box` with a world-space bound and return true. Unbounded shapes
+    /// (infinite planes) keep the default and return false.
+    virtual bool bounding_box(AABB& box) const {
+        (void)box;
+        return false;
+    }
 };
 
 }  // namespace prism

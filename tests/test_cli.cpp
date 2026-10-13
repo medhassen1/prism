@@ -165,3 +165,28 @@ TEST(cli_explicit_height_overrides_aspect_ratio) {
     CHECK_EQ(h, 30);
     std::remove(path.c_str());
 }
+
+TEST(cli_parses_acceleration_flags) {
+    CliOptions o;
+    std::string err;
+    CHECK(parse_args({"a.scene", "--no-bvh", "--stats"}, o, err));
+    CHECK(o.no_bvh);
+    CHECK(o.stats);
+    CliOptions d;
+    CHECK(parse_args({"a.scene"}, d, err));
+    CHECK(!d.no_bvh);
+    CHECK(!d.stats);
+}
+
+TEST(cli_stats_reports_bvh_and_no_bvh_turns_it_off) {
+    std::string scene = std::string(PRISM_SOURCE_DIR) + "/scenes/gallery.scene";
+    std::ostringstream out, err;
+    CHECK_EQ(run_cli({scene, "-w", "16", "-H", "9", "-s", "1", "-q", "--stats", "-o", tmp("stats.ppm")}, out, err), 0);
+    CHECK(out.str().find("bvh: ") != std::string::npos);
+    CHECK(out.str().find("nodes") != std::string::npos);
+    CHECK(out.str().find("bvh: off") == std::string::npos);
+
+    std::ostringstream out2, err2;
+    CHECK_EQ(run_cli({scene, "-w", "16", "-H", "9", "-s", "1", "-q", "--stats", "--no-bvh", "-o", tmp("stats.ppm")}, out2, err2), 0);
+    CHECK(out2.str().find("bvh: off") != std::string::npos);
+}

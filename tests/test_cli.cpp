@@ -153,3 +153,15 @@ TEST(cli_ascii_preview_prints_art) {
     CHECK(s.find('\n') == 72 || s.find('\n') == size_t(72));
     std::remove(path.c_str());
 }
+
+TEST(cli_explicit_height_overrides_aspect_ratio) {
+    std::string path = tmp("height.ppm");
+    std::ostringstream out, err;
+    CHECK_EQ(run_cli({scene_path(), "-o", path, "-w", "30", "-H", "30", "-s", "1", "-q"}, out, err), 0);
+    int w, h;
+    std::vector<uint8_t> rgb;
+    CHECK(decode_ppm(slurp(path), w, h, rgb));
+    CHECK_EQ(w, 30);
+    CHECK_EQ(h, 30);
+    std::remove(path.c_str());
+}

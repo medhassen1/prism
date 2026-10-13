@@ -99,3 +99,28 @@ TEST(mirror_reflects_the_scene_behind_the_camera) {
     CHECK(c.x > 3.0);
     CHECK(c.y < 0.01);
 }
+
+TEST(bvh_and_brute_force_render_identical_images) {
+    for (const char* n : {"spheres", "triangles", "gallery", "cornell", "dof", "lights"}) {
+        Scene fast = load_scene(std::string(PRISM_SOURCE_DIR) + "/scenes/" + n + ".scene");
+        Scene slow = fast;
+        slow.drop_accel();
+        CHECK(fast.accel != nullptr || fast.world.size() < 2);
+        CHECK(slow.accel == nullptr);
+        RenderSettings rs;
+        rs.width = 40;
+        rs.height = 24;
+        rs.samples = 3;
+        rs.max_depth = 8;
+        rs.seed = 5;
+        Image a = render(fast, rs);
+        Image b = render(slow, rs);
+        double worst = 0;
+        for (int y = 0; y < a.height(); ++y)
+            for (int x = 0; x < a.width(); ++x) {
+                Color d = a.at(x, y) - b.at(x, y);
+                worst = std::max(worst, std::max({std::fabs(d.x), std::fabs(d.y), std::fabs(d.z)}));
+            }
+        CHECK_NEAR(worst, 0, 1e-9);
+    }
+}

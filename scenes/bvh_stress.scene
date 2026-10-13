@@ -1,4 +1,4 @@
-# Roughly 60,000 triangles. Try: prism scenes/bvh_stress.scene --stats  versus  --no-bvh.
+# Roughly 100,000 triangles. Try: prism scenes/bvh_stress.scene --stats  versus  --no-bvh.
 image 320 180
 samples 8
 depth 8

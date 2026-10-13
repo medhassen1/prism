@@ -108,6 +108,7 @@ TEST(cli_renders_ppm_and_png) {
     CHECK_EQ(run_cli({scene_path(), "-o", png, "-w", "40", "-s", "2"}, out2, err2), 0);
     CHECK(slurp(png).compare(0, 4, "\x89PNG") == 0);
     CHECK(out2.str().find("wrote") != std::string::npos);
+    CHECK(out2.str().find("mean luminance") != std::string::npos);
     std::remove(ppm.c_str());
     std::remove(png.c_str());
 }

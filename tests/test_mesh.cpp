@@ -97,3 +97,29 @@ TEST(mesh_with_no_triangles_never_hits) {
     AABB b;
     CHECK(!mesh.bounding_box(b));
 }
+
+#include "mesh_gen.h"
+#include "rng.h"
+
+TEST(mesh_bvh_and_linear_scan_agree_on_random_rays) {
+    Mesh mesh(std::make_shared<MeshData>(make_icosphere(3)), mat(), true);
+    CHECK(mesh.use_bvh());
+    Rng rng(321);
+    int hits = 0;
+    for (int i = 0; i < 2000; ++i) {
+        Ray r(Point3(rng.uniform(-3, 3), rng.uniform(-3, 3), rng.uniform(-3, 3)), rng.unit_vector());
+        HitRecord a, b;
+        mesh.set_use_bvh(true);
+        bool ha = mesh.hit(r, Interval(0.001, kInfinity), a);
+        mesh.set_use_bvh(false);
+        bool hb = mesh.hit(r, Interval(0.001, kInfinity), b);
+        CHECK_EQ(ha, hb);
+        if (ha && hb) {
+            ++hits;
+            CHECK_NEAR(a.t, b.t, 1e-12);
+            CHECK_NEAR(a.normal.y, b.normal.y, 1e-12);
+            CHECK_NEAR(a.u, b.u, 1e-12);
+        }
+    }
+    CHECK(hits > 100);  // the ray origins fill a box, so only part of the rays face the sphere
+}

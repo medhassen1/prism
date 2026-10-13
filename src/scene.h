@@ -4,6 +4,7 @@
 #include <stdexcept>
 #include <string>
 
+#include "bvh.h"
 #include "camera.h"
 #include "color.h"
 #include "hittable_list.h"
@@ -42,6 +43,26 @@ struct Scene {
     // Optional render hints from the file; zero means "not specified".
     int width = 0, height = 0, samples = 0, max_depth = 0;
     std::map<std::string, std::shared_ptr<Material>> materials;
+
+    /// Acceleration structure over `world`; null until build_accel() runs.
+    std::shared_ptr<Hittable> accel;
+    BVH::Stats bvh_stats;
+    size_t unbounded_objects = 0;
+
+    /// Find the closest hit in the scene, using the BVH when one was built.
+    bool hit(const Ray& r, Interval t_range, HitRecord& rec) const {
+        const Hittable& target = accel ? static_cast<const Hittable&>(*accel) : world;
+        return target.hit(r, t_range, rec);
+    }
+
+    /// Put all bounded objects into a BVH; unbounded ones (planes) stay in a side list.
+    void build_accel();
+    /// Forget the BVH so rays test every object (for comparison and debugging).
+    void drop_accel() {
+        accel.reset();
+        bvh_stats = {};
+        unbounded_objects = 0;
+    }
 };
 
 Scene parse_scene(const std::string& text);

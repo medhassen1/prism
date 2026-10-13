@@ -1,0 +1,25 @@
+# One of every shape: sphere, box, cylinder, ring, disk, triangle, quad.
+image 480 270
+samples 60
+depth 20
+tonemap reinhard
+
+camera from 0 4 9  at 0 0.8 0  fov 35 aperture 0.05
+
+material floor lambertian 0.55 0.55 0.6
+material red lambertian 0.8 0.2 0.2
+material blue lambertian 0.2 0.3 0.8
+material green lambertian 0.25 0.7 0.3
+material gold metal 0.9 0.72 0.3 0.05
+material glass dielectric 1.5
+material lamp emissive 6 5.5 4.5
+
+plane 0 0 0  0 1 0  floor
+sphere -3.2 0.7 0  0.7  red
+box -2.0 0 -0.6  -0.6 1.2 0.6  blue rotate_y 25
+cylinder 0.4 0 0  0.5 1.6 capped  green
+ring 2.2 0.02 0  0 1 0  1.0 0.5  gold
+sphere 2.2 0.6 0  0.4  glass
+triangle 3.4 0 -0.8  4.4 0 -0.8  3.9 1.4 -0.8  gold
+quad -4.5 0 1.5  1.2 0 0  0 1.2 0  red rotate_y 30
+disk 0 4.5 -1  0 -1 0.3  1.2  lamp

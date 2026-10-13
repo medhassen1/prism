@@ -1,6 +1,6 @@
 BUILD ?= build
 
-.PHONY: all test clean render
+.PHONY: all test clean render gallery sanitize preview
 
 all:
 	cmake -S . -B $(BUILD) -DCMAKE_BUILD_TYPE=Release
@@ -12,5 +12,16 @@ test: all
 render: all
 	$(BUILD)/prism scenes/spheres.scene -o $(BUILD)/spheres.ppm -w 400 -s 50
 
+gallery: all
+	scripts/render_all.sh build/gallery -s 30
+
+preview: all
+	$(BUILD)/prism scenes/spheres.scene -o $(BUILD)/preview.ppm -w 160 -s 10 -q --ascii
+
+sanitize:
+	cmake -S . -B build-san -DCMAKE_BUILD_TYPE=Debug -DPRISM_SANITIZE=ON -DPRISM_WERROR=ON
+	cmake --build build-san -j
+	build-san/prism_tests
+
 clean:
-	rm -rf $(BUILD)
+	rm -rf $(BUILD) build-san

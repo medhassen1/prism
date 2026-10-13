@@ -65,12 +65,9 @@ struct Scene {
 
     /// Put all bounded objects into a BVH; unbounded ones (planes) stay in a side list.
     void build_accel();
-    /// Forget the BVH so rays test every object (for comparison and debugging).
-    void drop_accel() {
-        accel.reset();
-        bvh_stats = {};
-        unbounded_objects = 0;
-    }
+    /// Forget the BVH and turn off the ones inside meshes, so rays test every object and
+    /// every triangle (for comparison and debugging). build_accel() turns them back on.
+    void drop_accel();
 };
 
 Scene parse_scene(const std::string& text, const std::string& base_dir = "");

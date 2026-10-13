@@ -370,7 +370,15 @@ void parse_line(Scene& scene, Tokens& t) {
 
 }  // namespace
 
+void Scene::drop_accel() {
+    accel.reset();
+    bvh_stats = {};
+    unbounded_objects = 0;
+    for (auto& entry : mesh_cache) static_cast<Mesh*>(entry.second.get())->set_use_bvh(false);
+}
+
 void Scene::build_accel() {
+    for (auto& entry : mesh_cache) static_cast<Mesh*>(entry.second.get())->set_use_bvh(true);
     std::vector<std::shared_ptr<Hittable>> bounded, unbounded;
     for (const auto& o : world.objects()) {
         AABB box;

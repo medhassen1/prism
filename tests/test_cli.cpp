@@ -142,3 +142,13 @@ TEST(cli_same_seed_gives_identical_files) {
     std::remove(a.c_str());
     std::remove(b.c_str());
 }
+
+TEST(cli_ascii_preview_prints_art) {
+    std::string path = tmp("ascii.ppm");
+    std::ostringstream out, err;
+    CHECK_EQ(run_cli({scene_path(), "-o", path, "-w", "80", "-s", "1", "-q", "--ascii"}, out, err), 0);
+    std::string s = out.str();
+    CHECK(s.size() > 100);
+    CHECK(s.find('\n') == 72 || s.find('\n') == size_t(72));
+    std::remove(path.c_str());
+}

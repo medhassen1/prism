@@ -1,6 +1,8 @@
 #include "image.h"
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <fstream>
 #include <sstream>
 
@@ -23,6 +25,23 @@ Color Image::average() const {
     Color sum{0, 0, 0};
     for (const Color& c : pixels_) sum += c;
     return sum / static_cast<double>(pixels_.size());
+}
+
+ImageStats Image::stats() const {
+    ImageStats st;
+    if (pixels_.empty()) return st;
+    double sum = 0;
+    for (const Color& c : pixels_) {
+        if (!std::isfinite(c.x) || !std::isfinite(c.y) || !std::isfinite(c.z)) {
+            ++st.non_finite;
+            continue;
+        }
+        double l = luminance(c);
+        sum += l;
+        st.max_luminance = std::max(st.max_luminance, l);
+    }
+    st.mean_luminance = sum / static_cast<double>(pixels_.size());
+    return st;
 }
 
 std::string encode_ppm(const Image& img, ToneMap mode) {

@@ -7,6 +7,12 @@
 
 namespace prism {
 
+struct ImageStats {
+    double mean_luminance = 0;
+    double max_luminance = 0;
+    size_t non_finite = 0;  // pixels containing NaN or infinity, which signal a renderer bug
+};
+
 /// A linear-light floating point framebuffer.
 class Image {
 public:
@@ -22,6 +28,7 @@ public:
     std::vector<uint8_t> to_rgb8(ToneMap mode = ToneMap::kNone) const;
 
     Color average() const;
+    ImageStats stats() const;
 
 private:
     int w_ = 0, h_ = 0;

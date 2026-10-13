@@ -47,7 +47,11 @@ sphere  1.2 0.5 0  0.5  glass
 ```
 
 The full language is in [docs/SCENE_FORMAT.md](docs/SCENE_FORMAT.md). Bundled
-scenes: `spheres`, `gallery`, `cornell`, `dof`, `triangles`, `lights`.
+scenes: `spheres`, `gallery`, `cornell`, `dof`, `triangles`, `lights`, `meshes`,
+`models` and `bvh_stress`.
+
+![procedural meshes](docs/images/meshes.png)
+![OBJ models](docs/images/models.png)
 
 ## Features
 
@@ -55,25 +59,31 @@ scenes: `spheres`, `gallery`, `cornell`, `dof`, `triangles`, `lights`.
   can be rotated, scaled and translated with scene modifiers.
 - Materials: Lambertian, metal with fuzz, dielectric with Schlick Fresnel
   and total internal reflection, emissive.
+- Triangle meshes with smooth shading, an OBJ loader (quads and polygons,
+  negative indices, groups) and generators for icospheres, tori and wavy grids.
+- SAH bounding volume hierarchy at the scene level and inside every mesh:
+  about 100x faster than brute force on a 100k triangle scene, with identical
+  images ([benchmarks](docs/BENCHMARKS.md)).
 - Thin-lens camera with field of view, aperture and focus distance.
 - Tone mapping (Reinhard, ACES) and gamma encoding.
 - Deterministic xoshiro256** RNG, so renders and tests are reproducible.
 - PNG writer using stored deflate blocks; no zlib needed.
-- 100 unit and integration tests, including a golden-image checksum.
+- 170 unit and integration tests, including golden-image checksums and
+  BVH-versus-brute-force equivalence, clean under ASan and UBSan.
 
 ## Layout
 
 ```
 src/        renderer library plus main.cpp
 tests/      test harness and test_*.cpp
-scenes/     example scenes
-docs/       scene format, architecture, roadmap, showcase images
-scripts/    render_all.sh
+scenes/     example scenes; scenes/models holds generated OBJ files
+docs/       scene format, architecture, benchmarks, roadmap, showcase images
+scripts/    render_all.sh, bench_bvh.sh, gen_models.py
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the pieces fit and
-[docs/ROADMAP.md](docs/ROADMAP.md) for what comes next (BVH, OBJ meshes,
-textures, multithreading).
+[docs/ROADMAP.md](docs/ROADMAP.md) for what comes next (textures, lights,
+multithreading).
 
 ## License
 

@@ -4,6 +4,7 @@
 using namespace prism;
 
 static constexpr unsigned long long GOLDEN_HASH = 0xc4fbfd8587907de0ull;
+static constexpr unsigned long long GOLDEN_MESH_HASH = 0x5f1303874befb4daull;
 
 static Scene tiny_scene() {
     return parse_scene(
@@ -130,4 +131,24 @@ TEST(golden_image_checksum) {
         std::cerr << "golden hash is now 0x" << std::hex << h << std::dec << "\n";
     }
     CHECK_EQ(h, uint64_t(GOLDEN_HASH));
+}
+
+TEST(golden_image_checksum_for_the_mesh_scene) {
+    // Pins the mesh pipeline: icosphere/torus/grid generators, smooth shading, instancing and the
+    // BVHs. Results depend on libm's sin/cos/atan2 being correctly rounded the same way, so a
+    // different platform may legitimately produce a different hash; regenerate it from the message
+    // below after confirming the image still looks right (docs/CONTRIBUTING notes the procedure).
+    Scene s = load_scene(std::string(PRISM_SOURCE_DIR) + "/scenes/meshes.scene");
+    RenderSettings rs;
+    rs.width = 32;
+    rs.height = 18;
+    rs.samples = 2;
+    rs.max_depth = 6;
+    rs.seed = 77;
+    Image img = render(s, rs);
+    uint64_t h = fnv1a64(img.to_rgb8());
+    if (h != GOLDEN_MESH_HASH) {
+        std::cerr << "mesh golden hash is now 0x" << std::hex << h << std::dec << "\n";
+    }
+    CHECK_EQ(h, uint64_t(GOLDEN_MESH_HASH));
 }

@@ -24,6 +24,19 @@ public:
         return true;
     }
 
+    bool bounding_box(AABB& box) const override {
+        AABB local;
+        if (!object_->bounding_box(local)) return false;
+        AABB out;
+        for (int i = 0; i < 8; ++i) {
+            Point3 corner{(i & 1) ? local.hi.x : local.lo.x, (i & 2) ? local.hi.y : local.lo.y,
+                          (i & 4) ? local.hi.z : local.lo.z};
+            out.expand(to_world_.transform_point(corner));
+        }
+        box = out;
+        return true;
+    }
+
 private:
     std::shared_ptr<Hittable> object_;
     Mat4 to_world_;

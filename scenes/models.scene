@@ -1,0 +1,17 @@
+# OBJ models loaded from scenes/models: a vase, a gem and a torus knot.
+image 480 270
+samples 60
+depth 20
+
+camera from 0 3.5 9  at 0 1.2 0  fov 36
+background gradient 1 1 1  0.5 0.7 1.0
+
+material floor lambertian 0.55 0.52 0.48
+material clay  lambertian 0.8 0.45 0.3
+material ice   dielectric 1.55
+material steel metal 0.8 0.82 0.88 0.03
+
+plane 0 0 0  0 1 0  floor
+mesh models/vase.obj clay smooth translate -3.2 0 0
+mesh models/gem.obj ice flat scale 0.9 0.9 0.9 translate 0.2 1.0 1.2
+mesh models/knot.obj steel smooth scale 0.55 0.55 0.55 rotate_x 90 translate 3.1 1.45 -0.4

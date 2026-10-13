@@ -3,6 +3,12 @@
 ## [Unreleased]
 
 ### Added
+- BVH with a binned surface area heuristic, iterative traversal and `--stats`; `--no-bvh` for comparison.
+- `bounding_box` on every shape, instance and list.
+- Triangle meshes with smooth shading and UV interpolation, each with its own BVH.
+- OBJ loader: `v`/`vt`/`vn`/`f`, negative indices, polygon fans, groups, line-numbered errors.
+- Mesh generators (icosphere, torus, grid) and scene commands `mesh`, `icosphere`, `torus`, `grid`.
+- Scenes `meshes`, `models` and `bvh_stress`; generated OBJ models; `scripts/bench_bvh.sh`.
 - Project scaffold with CMake, Makefile, style notes, CI (build, sanitizers, gallery render).
 - Math: `Vec3`, `Ray`, `Interval`, `Mat4` with inverse, xoshiro256** `Rng`.
 - Shapes: sphere, plane, triangle, box, disk, ring, cylinder, quad, plus `Instance` transforms.

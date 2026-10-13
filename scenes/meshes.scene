@@ -1,0 +1,19 @@
+# Procedural meshes: icosphere, torus and a rippled grid, all through the BVH.
+image 480 270
+samples 60
+depth 20
+
+camera from 0 3.2 7.5  at 0 0.8 0  fov 38
+background gradient 1 1 1  0.45 0.65 1.0
+
+material floor lambertian 0.35 0.45 0.55
+material coral lambertian 0.95 0.45 0.35
+material gold  metal 0.95 0.75 0.3 0.05
+material glass dielectric 1.5
+material mint  lambertian 0.35 0.8 0.6
+
+grid 0 -0.4 0  16 64 floor wave 0.25 1.2 smooth
+icosphere -2.6 0.9 0.3  1.3 4 gold smooth
+icosphere 0.2 0.7 1.6  0.8 3 glass smooth
+torus 2.4 0.7 0  1.0 0.38 coral smooth rotate_x 70 rotate_y -20
+icosphere 0.6 0.35 -1.8  0.75 1 mint flat

@@ -199,3 +199,18 @@ TEST(cylinder_rotated_with_instance) {
     CHECK_NEAR(rec.p.x, -4.0, 1e-9);  // the far cap, since the axis runs from 0 to -4
     CHECK(lying.hit(Ray({0, 5, 0}, {0, -1, 0}), kRange, rec));
 }
+
+TEST(shape_accessors) {
+    Sphere s({1, 2, 3}, 4, mat());
+    CHECK_EQ(s.center(), Vec3(1, 2, 3));
+    CHECK_EQ(s.radius(), 4.0);
+    Sphere negative({0, 0, 0}, -2, mat());
+    CHECK_EQ(negative.radius(), 0.0);  // clamped instead of inverting
+    Triangle t({0, 0, 0}, {2, 0, 0}, {0, 2, 0}, mat());
+    CHECK_EQ(t.b(), Vec3(2, 0, 0));
+    CHECK_EQ(t.c(), Vec3(0, 2, 0));
+    CHECK_EQ(t.normal(), Vec3(0, 0, 1));
+    Box b({3, -1, 2}, {-3, 1, -2}, mat());  // corners given in any order
+    CHECK_EQ(b.min(), Vec3(-3, -1, -2));
+    CHECK_EQ(b.max(), Vec3(3, 1, 2));
+}

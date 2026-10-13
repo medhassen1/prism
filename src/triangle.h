@@ -37,6 +37,15 @@ public:
         return true;
     }
 
+    bool bounding_box(AABB& box) const override {
+        AABB b;
+        b.expand(a());
+        b.expand(this->b());
+        b.expand(c());
+        box = b.padded(1e-6);  // keep axis-aligned triangles from collapsing to zero thickness
+        return true;
+    }
+
     const Vec3& normal() const { return normal_; }
     Point3 a() const { return a_; }
     Point3 b() const { return a_ + e1_; }

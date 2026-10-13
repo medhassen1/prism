@@ -14,7 +14,7 @@ scene file --scene.cpp--> Scene --render.cpp--> Image --image.cpp/png.cpp--> .pp
 | math        | `vec3.h` `ray.h` `interval.h` `mat4.h` `rng.h` | value types, transforms, deterministic RNG |
 | geometry    | `sphere.h` `plane.h` `triangle.h` `box.h` `disk.h` `cylinder.h` `instance.h` `hittable_list.h` | ray intersection |
 | appearance  | `material.h/.cpp` `color.h`             | scattering, emission, tone mapping          |
-| imaging     | `camera.h/.cpp` `image.h/.cpp` `png.cpp` `ascii.cpp` | rays out, pixels in, files out |
+| imaging     | `camera.h/.cpp` `image.h/.cpp` `png.cpp` `ascii.cpp` | rays out, pixels in, files out, `Image::stats` |
 | scene       | `scene.h/.cpp`                          | text format parser building a `Scene`       |
 | rendering   | `render.h/.cpp`                         | Monte Carlo loop and background lookup      |
 | front end   | `cli.h/.cpp` `main.cpp`                 | arguments, progress, exit codes             |
@@ -55,3 +55,13 @@ floating point rounding.
 `tests/harness.h` is a 60-line framework (`TEST`, `CHECK`, `CHECK_NEAR`).
 `prism_tests [filter]` runs everything or only tests whose name contains the
 filter. Run `cmake -DPRISM_SANITIZE=ON` to build the suite under ASan and UBSan.
+
+## Exit codes
+
+| code | meaning |
+| ---- | ------- |
+| 0 | success |
+| 2 | command line usage error |
+| 3 | scene file syntax error |
+| 66 | scene file cannot be opened |
+| 73 | output file cannot be written |

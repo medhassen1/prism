@@ -179,6 +179,11 @@ int run_cli(const std::vector<std::string>& args, std::ostream& out, std::ostrea
     if (!o.quiet) {
         out << "wrote " << o.output_path << " (" << img.width() << "x" << img.height() << ", "
             << settings.samples << " spp, " << secs << "s)\n";
+        ImageStats st = img.stats();
+        out << "mean luminance " << st.mean_luminance << ", peak " << st.max_luminance << "\n";
+        if (st.non_finite > 0) {
+            err << "warning: " << st.non_finite << " pixels were NaN or infinite\n";
+        }
     }
     return 0;
 }

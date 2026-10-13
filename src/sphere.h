@@ -34,6 +34,12 @@ public:
         return true;
     }
 
+    bool bounding_box(AABB& box) const override {
+        Vec3 r(radius_, radius_, radius_);
+        box = AABB(center_ - r, center_ + r);
+        return true;
+    }
+
     const Point3& center() const { return center_; }
     double radius() const { return radius_; }
 

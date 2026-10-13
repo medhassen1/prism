@@ -81,7 +81,6 @@ TEST(dielectric_total_internal_reflection) {
     // Steep grazing angle from inside glass cannot refract: must reflect
     Vec3 in = unit(Vec3(1, 0.1, 0));
     CHECK(m.scatter(Ray({-1, -0.1, 0}, in), rec, att, out, rng));
-    CHECK(out.direction.y < 0 || true);
     Vec3 expected = reflect(in, rec.normal);
     CHECK_NEAR((unit(out.direction) - expected).length(), 0.0, 1e-9);
 }

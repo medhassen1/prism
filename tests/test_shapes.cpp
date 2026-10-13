@@ -46,7 +46,7 @@ TEST(sphere_uv_in_unit_square) {
     HitRecord rec;
     CHECK(s.hit(Ray({0, 5, 0}, {0, -1, 0}), kRange, rec));
     CHECK(rec.u >= 0 && rec.u <= 1);
-    CHECK_NEAR(rec.v, 1.0, 1e-9);  // looking down at the north pole gives v = 1 - acos(-1)/pi... top is 1
+    CHECK_NEAR(rec.v, 1.0, 1e-9);  // v runs 0 at the south pole to 1 at the north pole
 }
 
 TEST(plane_hit) {

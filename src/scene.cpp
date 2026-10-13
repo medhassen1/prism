@@ -1,6 +1,7 @@
 #include "scene.h"
 
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <functional>
 #include <sstream>
@@ -10,6 +11,9 @@
 #include "cylinder.h"
 #include "disk.h"
 #include "instance.h"
+#include "mesh.h"
+#include "mesh_gen.h"
+#include "obj.h"
 #include "plane.h"
 #include "sphere.h"
 #include "triangle.h"
@@ -26,6 +30,11 @@ struct Tokens {
     bool done() const { return pos >= words.size(); }
     const std::string& peek() const { return words[pos]; }
 
+    /// Look at the next word without consuming it (throws if there is none).
+    const std::string& peek_word(const char* what) const {
+        if (done()) throw SceneError(line, std::string("expected ") + what);
+        return words[pos];
+    }
     std::string word(const char* what) {
         if (done()) throw SceneError(line, std::string("expected ") + what);
         return words[pos++];
@@ -83,6 +92,63 @@ std::shared_ptr<Hittable> apply_modifiers(std::shared_ptr<Hittable> obj, Tokens&
         else throw SceneError(t.line, "unknown modifier '" + kw + "'");
     }
     return any ? std::make_shared<Instance>(std::move(obj), m) : obj;
+}
+
+struct MeshOptions {
+    bool smooth = true;
+    std::string group;
+    double fit = 0;
+    bool has_wave = false;
+    double wave_amplitude = 0, wave_frequency = 1;
+};
+
+/// Optional words that may follow a mesh's material: flat|smooth, group NAME, fit SIZE, wave AMP FREQ.
+MeshOptions parse_mesh_options(Tokens& t, bool allow_obj, bool allow_wave) {
+    MeshOptions o;
+    while (!t.done()) {
+        const std::string& w = t.peek();
+        if (w == "flat") {
+            t.word("option");
+            o.smooth = false;
+        } else if (w == "smooth") {
+            t.word("option");
+            o.smooth = true;
+        } else if (allow_obj && w == "group") {
+            t.word("option");
+            o.group = t.word("group name");
+        } else if (allow_obj && w == "fit") {
+            t.word("option");
+            o.fit = t.number("fit size");
+            if (o.fit <= 0) throw SceneError(t.line, "fit size must be positive");
+        } else if (allow_wave && w == "wave") {
+            t.word("option");
+            o.has_wave = true;
+            o.wave_amplitude = t.number("wave amplitude");
+            o.wave_frequency = t.number("wave frequency");
+        } else {
+            break;  // a transform modifier, handled by the caller
+        }
+    }
+    return o;
+}
+
+std::string mesh_key(const std::string& kind, const std::string& params, const std::string& material, bool smooth) {
+    return kind + "|" + params + "|" + material + "|" + (smooth ? "smooth" : "flat");
+}
+
+/// Wrap `data` in a Mesh (reusing an identical one from the cache) and place it with `to_world`.
+std::shared_ptr<Hittable> place_mesh(Scene& scene, const std::string& key, const MeshData& data,
+                                     const std::shared_ptr<Material>& mat, bool smooth, const Mat4& to_world,
+                                     int line) {
+    auto it = scene.mesh_cache.find(key);
+    if (it == scene.mesh_cache.end()) {
+        try {
+            it = scene.mesh_cache.emplace(key, std::make_shared<Mesh>(std::make_shared<MeshData>(data), mat, smooth)).first;
+        } catch (const std::invalid_argument& e) {
+            throw SceneError(line, e.what());
+        }
+    }
+    return std::make_shared<Instance>(it->second, to_world);
 }
 
 void parse_material(Scene& scene, Tokens& t) {
@@ -219,6 +285,84 @@ void parse_line(Scene& scene, Tokens& t) {
         pair->add(std::make_shared<Triangle>(q, q + u, q + u + v, mat));
         pair->add(std::make_shared<Triangle>(q, q + u + v, q + v, mat));
         scene.world.add(apply_modifiers(pair, t));
+    } else if (cmd == "mesh") {
+        std::string path = t.word("OBJ path");
+        std::string mat_name = t.peek_word("material name");
+        auto mat = find_material(scene, t);
+        MeshOptions opt = parse_mesh_options(t, true, false);
+        std::string full = std::filesystem::path(path).is_absolute() || scene.base_dir.empty()
+                               ? path
+                               : (std::filesystem::path(scene.base_dir) / path).string();
+        std::string key = mesh_key("obj", full + "|" + opt.group + "|" + std::to_string(opt.fit), mat_name, opt.smooth);
+        if (!scene.mesh_cache.count(key)) {
+            try {
+                ObjModel model = load_obj(full);
+                for (const auto& w : model.warnings) scene.warnings.push_back(path + ": " + w);
+                MeshData data = obj_to_mesh(model, opt.group);
+                if (data.triangle_count() == 0) throw SceneError(t.line, "OBJ '" + path + "' contains no faces");
+                if (!data.has_normals() && opt.smooth) data.compute_vertex_normals();
+                if (opt.fit > 0) data.fit_to(opt.fit);
+                scene.mesh_cache.emplace(key, std::make_shared<Mesh>(std::make_shared<MeshData>(std::move(data)), mat, opt.smooth));
+            } catch (const ObjError& e) {
+                throw SceneError(t.line, "in " + path + ": " + e.what());
+            } catch (const std::invalid_argument& e) {
+                throw SceneError(t.line, e.what());
+            } catch (const std::runtime_error& e) {
+                if (dynamic_cast<const SceneError*>(&e)) throw;
+                throw SceneError(t.line, e.what());
+            }
+        }
+        scene.world.add(apply_modifiers(scene.mesh_cache[key], t));
+    } else if (cmd == "icosphere") {
+        Point3 c = t.vec("center");
+        double r = t.number("radius");
+        int sub = t.integer("subdivisions");
+        if (r <= 0) throw SceneError(t.line, "radius must be positive");
+        std::string mat_name = t.peek_word("material name");
+        auto mat = find_material(scene, t);
+        MeshOptions opt = parse_mesh_options(t, false, false);
+        MeshData data;
+        try {
+            data = make_icosphere(sub);
+        } catch (const std::invalid_argument& e) {
+            throw SceneError(t.line, e.what());
+        }
+        Mat4 place = Mat4::translate(c) * Mat4::scale(Vec3(r, r, r));
+        scene.world.add(apply_modifiers(
+            place_mesh(scene, mesh_key("icosphere", std::to_string(sub), mat_name, opt.smooth), data, mat, opt.smooth, place, t.line), t));
+    } else if (cmd == "torus") {
+        Point3 c = t.vec("center");
+        double major = t.number("major radius"), minor = t.number("minor radius");
+        std::string mat_name = t.peek_word("material name");
+        auto mat = find_material(scene, t);
+        MeshOptions opt = parse_mesh_options(t, false, false);
+        MeshData data;
+        try {
+            data = make_torus(major, minor, 64, 32);
+        } catch (const std::invalid_argument& e) {
+            throw SceneError(t.line, e.what());
+        }
+        scene.world.add(apply_modifiers(
+            place_mesh(scene, mesh_key("torus", std::to_string(major) + "," + std::to_string(minor), mat_name, opt.smooth), data, mat,
+                       opt.smooth, Mat4::translate(c), t.line),
+            t));
+    } else if (cmd == "grid") {
+        Point3 c = t.vec("center");
+        double size = t.number("size");
+        int cells = t.integer("cells");
+        std::string mat_name = t.peek_word("material name");
+        auto mat = find_material(scene, t);
+        MeshOptions opt = parse_mesh_options(t, false, true);
+        MeshData data;
+        try {
+            data = make_grid(cells, size, opt.has_wave ? opt.wave_amplitude : 0, opt.wave_frequency);
+        } catch (const std::invalid_argument& e) {
+            throw SceneError(t.line, e.what());
+        }
+        std::string params = std::to_string(size) + "," + std::to_string(cells) + "," + std::to_string(opt.wave_amplitude) + "," +
+                             std::to_string(opt.wave_frequency);
+        scene.world.add(apply_modifiers(
+            place_mesh(scene, mesh_key("grid", params, mat_name, opt.smooth), data, mat, opt.smooth, Mat4::translate(c), t.line), t));
     } else {
         throw SceneError(t.line, "unknown command '" + cmd + "'");
     }
@@ -245,8 +389,9 @@ void Scene::build_accel() {
     accel = std::move(combined);
 }
 
-Scene parse_scene(const std::string& text) {
+Scene parse_scene(const std::string& text, const std::string& base_dir) {
     Scene scene;
+    scene.base_dir = base_dir;
     std::istringstream in(text);
     std::string raw;
     int line_no = 0;
@@ -267,7 +412,7 @@ Scene load_scene(const std::string& path) {
     if (!f) throw std::runtime_error("cannot open scene file '" + path + "'");
     std::stringstream ss;
     ss << f.rdbuf();
-    return parse_scene(ss.str());
+    return parse_scene(ss.str(), std::filesystem::path(path).parent_path().string());
 }
 
 }  // namespace prism

@@ -2,6 +2,7 @@
 #include <array>
 #include <cmath>
 
+#include "interval.h"
 #include "ray.h"
 #include "vec3.h"
 

@@ -7,6 +7,8 @@
 #include <vector>
 
 #include "box.h"
+#include "cylinder.h"
+#include "disk.h"
 #include "instance.h"
 #include "plane.h"
 #include "sphere.h"
@@ -184,6 +186,30 @@ void parse_line(Scene& scene, Tokens& t) {
         Point3 lo = t.vec("min"), hi = t.vec("max");
         auto mat = find_material(scene, t);
         scene.world.add(apply_modifiers(std::make_shared<Box>(lo, hi, mat), t));
+    } else if (cmd == "disk") {
+        Point3 c = t.vec("center");
+        Vec3 n = t.vec("normal");
+        double r = t.number("radius");
+        if (n.near_zero()) throw SceneError(t.line, "disk normal must not be zero");
+        if (r <= 0) throw SceneError(t.line, "radius must be positive");
+        auto mat = find_material(scene, t);
+        scene.world.add(apply_modifiers(std::make_shared<Disk>(c, n, r, mat), t));
+    } else if (cmd == "ring") {
+        Point3 c = t.vec("center");
+        Vec3 n = t.vec("normal");
+        double outer = t.number("outer radius"), inner = t.number("inner radius");
+        if (n.near_zero()) throw SceneError(t.line, "ring normal must not be zero");
+        if (inner < 0 || outer <= inner) throw SceneError(t.line, "ring needs 0 <= inner < outer");
+        auto mat = find_material(scene, t);
+        scene.world.add(apply_modifiers(std::make_shared<Disk>(c, n, outer, mat, inner), t));
+    } else if (cmd == "cylinder") {
+        Point3 base = t.vec("base");
+        double r = t.number("radius"), h = t.number("height");
+        if (r <= 0 || h <= 0) throw SceneError(t.line, "cylinder radius and height must be positive");
+        std::string cap = t.word("capped|open");
+        if (cap != "capped" && cap != "open") throw SceneError(t.line, "expected 'capped' or 'open', got '" + cap + "'");
+        auto mat = find_material(scene, t);
+        scene.world.add(apply_modifiers(std::make_shared<Cylinder>(base, r, h, cap == "capped", mat), t));
     } else if (cmd == "quad") {
         // A parallelogram from a corner and two edge vectors, built from two triangles.
         Point3 q = t.vec("corner");

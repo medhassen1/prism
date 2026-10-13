@@ -117,3 +117,25 @@ TEST(bundled_scenes_all_parse) {
         CHECK(s.width > 0);
     }
 }
+
+TEST(scene_disk_ring_cylinder_commands) {
+    std::string text = std::string(kBase) +
+        "disk 0 0 0  0 1 0  1  m\n"
+        "ring 0 0 0  0 1 0  3 2  m\n"
+        "cylinder 5 0 5  0.5 2 capped m\n"
+        "cylinder 9 0 9  0.5 2 open m rotate_z 90\n";
+    Scene s = parse_scene(text);
+    CHECK_EQ(s.world.size(), size_t(4));
+    HitRecord rec;
+    CHECK(s.world.hit(Ray({0.5, 4, 0}, {0, -1, 0}), Interval(0.001, kInfinity), rec));
+    CHECK(s.world.hit(Ray({5, 4, 5}, {0, -1, 0}), Interval(0.001, kInfinity), rec));
+    CHECK_NEAR(rec.p.y, 2.0, 1e-9);
+}
+
+TEST(scene_new_shape_errors) {
+    CHECK(throws_with(std::string(kBase) + "disk 0 0 0 0 0 0 1 m\n", "disk normal must not be zero", 2));
+    CHECK(throws_with(std::string(kBase) + "disk 0 0 0 0 1 0 0 m\n", "radius must be positive", 2));
+    CHECK(throws_with(std::string(kBase) + "ring 0 0 0 0 1 0 1 2 m\n", "0 <= inner < outer", 2));
+    CHECK(throws_with(std::string(kBase) + "cylinder 0 0 0 1 2 hollow m\n", "expected 'capped' or 'open'", 2));
+    CHECK(throws_with(std::string(kBase) + "cylinder 0 0 0 1 0 open m\n", "must be positive", 2));
+}

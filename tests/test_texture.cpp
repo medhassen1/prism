@@ -44,7 +44,8 @@ TEST(uv_checker_uses_surface_coordinates) {
     CHECK_EQ(t.value(0.3, 0.1, {}), kWhite);
     CHECK_EQ(t.value(0.1, 0.6, {}), kWhite);
     CHECK_EQ(t.value(0.3, 0.6, {}), kBlack);
-    CHECK_EQ(t.value(1.1, 0.1, {}), kWhite);  // u = 1.1 wraps into the second cell of the next tile
+    CHECK_EQ(t.value(1.1, 0.1, {}), kBlack);  // u = 1.1 falls in cell 4 of 4 per unit, which is even
+    CHECK_EQ(t.value(1.3, 0.1, {}), kWhite);  // cell 5 is odd
 }
 
 TEST(noise_texture_stays_between_its_two_colours) {

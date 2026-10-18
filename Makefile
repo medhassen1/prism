@@ -1,6 +1,6 @@
 BUILD ?= build
 
-.PHONY: all test clean render gallery sanitize preview
+.PHONY: all test clean render gallery sanitize tsan preview
 
 all:
 	cmake -S . -B $(BUILD) -DCMAKE_BUILD_TYPE=Release
@@ -23,5 +23,10 @@ sanitize:
 	cmake --build build-san -j
 	build-san/prism_tests
 
+tsan:
+	cmake -S . -B build-tsan -DCMAKE_BUILD_TYPE=Debug -DPRISM_TSAN=ON -DPRISM_WERROR=ON
+	cmake --build build-tsan -j
+	build-tsan/prism_tests
+
 clean:
-	rm -rf $(BUILD) build-san
+	rm -rf $(BUILD) build-san build-tsan

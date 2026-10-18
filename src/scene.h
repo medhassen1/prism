@@ -9,6 +9,7 @@
 #include "camera.h"
 #include "color.h"
 #include "hittable_list.h"
+#include "light.h"
 #include "material.h"
 
 namespace prism {
@@ -45,6 +46,8 @@ struct Scene {
     int width = 0, height = 0, samples = 0, max_depth = 0;
     std::map<std::string, std::shared_ptr<Material>> materials;
     std::map<std::string, std::shared_ptr<Texture>> textures;
+    /// Lights sampled explicitly by the path tracer.
+    std::vector<std::shared_ptr<Light>> lights;
 
     /// Directory that relative file references (OBJ paths) are resolved against.
     std::string base_dir;
@@ -62,6 +65,12 @@ struct Scene {
     bool hit(const Ray& r, Interval t_range, HitRecord& rec) const {
         const Hittable& target = accel ? static_cast<const Hittable&>(*accel) : world;
         return target.hit(r, t_range, rec);
+    }
+
+    /// True if anything blocks the straight path from `from` along unit `dir` before `distance`.
+    bool occluded(const Point3& from, const Vec3& dir, double distance) const {
+        HitRecord rec;
+        return hit(Ray(from, dir), Interval(0.001, distance - 0.001), rec);
     }
 
     /// Triangles across the distinct meshes (shared meshes are counted once).

@@ -44,6 +44,48 @@ material NAME dielectric IOR          # 1.5 is glass, 1.33 is water
 material NAME emissive R G B          # radiance; values above 1 are fine
 ```
 
+## Textures
+
+A texture is a colour that varies over a surface. Define it with a name, then use it in a material.
+
+```
+texture NAME solid R G B
+texture NAME checker FREQ  R G B  R G B          # 3D checks in world space, FREQ cubes per unit
+texture NAME uvchecker COLUMNS ROWS  R G B  R G B   # checks in the shape's (u, v) coordinates
+texture NAME noise smooth|turbulence|marble SCALE  R G B  R G B
+texture NAME image PATH [repeat|clamp]             # binary PPM (P6), relative to the scene file
+```
+
+`checker` follows the hit point, so it looks the same on every shape. `uvchecker` and `image` use
+each shape's (u, v) surface coordinates: spheres use longitude/latitude, meshes interpolate the
+OBJ `vt` values, planes tile in world units. Image pixels are read as gamma 2.0, the same
+encoding the renderer writes. `noise` blends its two colours with Perlin noise sampled at
+`SCALE * point`.
+
+Use a texture by writing `texture NAME` where a material would take a colour:
+
+```
+material floor lambertian texture board
+material shiny metal texture board 0.05     # fuzz follows the texture name
+material screen emissive texture board
+```
+
+## Lights
+
+Path tracing finds light by bouncing, which is slow to converge for small lights. Declaring a light
+lets surfaces sample it directly with one shadow ray per bounce (next-event estimation).
+
+```
+light point POS  R G B                          # intensity; falls off with distance squared
+light spot POS TARGET  R G B  INNER OUTER       # cone angles in degrees, smooth fade between
+light area CORNER EDGE_U EDGE_V  R G B          # visible parallelogram, emits from both faces
+```
+
+Point and spot lights are invisible. An `area` light also adds the emitting quad to the scene, so
+cameras, mirrors and glass see it. Plain `emissive` materials still work but are only found by
+chance, so use `light area` for anything that should light the scene cleanly. `background sky`
+and `gradient` act as an environment light reached by indirect bounces.
+
 ## Shapes
 
 ```

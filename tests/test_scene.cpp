@@ -94,7 +94,7 @@ TEST(scene_errors_report_line_numbers) {
     CHECK(throws_with("material x lambertian 1 1 1 9\n", "unexpected extra token '9'", 1));
     CHECK(throws_with("camera fov 0\n", "fov must be between", 1));
     CHECK(throws_with("camera zoom 3\n", "unknown camera option 'zoom'", 1));
-    CHECK(throws_with("tonemap filmic\n", "unknown tone map", 1));
+    CHECK(throws_with("tonemap sepia\n", "unknown tone map", 1));
     CHECK(throws_with("background lava\n", "unknown background", 1));
     CHECK(throws_with(std::string(kBase) + "plane 0 0 0 0 0 0 m\n", "normal must not be zero", 2));
 }

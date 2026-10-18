@@ -3,8 +3,8 @@
 
 using namespace prism;
 
-static constexpr unsigned long long GOLDEN_HASH = 0x23992ccc1b072d9cull;
-static constexpr unsigned long long GOLDEN_MESH_HASH = 0xacdcbc788d2dc6d3ull;
+static constexpr unsigned long long GOLDEN_HASH = 0x659c53b3e6e5ab39ull;
+static constexpr unsigned long long GOLDEN_MESH_HASH = 0x10c3fb0b25efcb29ull;
 
 static Scene tiny_scene() {
     return parse_scene(
@@ -69,21 +69,22 @@ TEST(render_is_deterministic_per_seed) {
     CHECK(a.to_rgb8() != render(s, rs).to_rgb8());
 }
 
-TEST(render_reports_progress_for_every_row) {
+TEST(render_reports_progress_for_every_tile) {
     Scene s = tiny_scene();
     RenderSettings rs;
     rs.width = 8;
     rs.height = 5;
     rs.samples = 1;
+    rs.tile = 4;  // 8x5 pixels -> a 2x2 grid of tiles
     int calls = 0, last_done = 0, total_seen = 0;
     render(s, rs, [&](int done, int total) {
         ++calls;
         last_done = done;
         total_seen = total;
     });
-    CHECK_EQ(calls, 5);
-    CHECK_EQ(last_done, 5);
-    CHECK_EQ(total_seen, 5);
+    CHECK_EQ(calls, 4);
+    CHECK_EQ(last_done, 4);
+    CHECK_EQ(total_seen, 4);
 }
 
 TEST(render_center_pixel_sees_the_light) {

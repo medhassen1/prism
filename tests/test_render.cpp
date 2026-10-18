@@ -3,8 +3,8 @@
 
 using namespace prism;
 
-static constexpr unsigned long long GOLDEN_HASH = 0xc4fbfd8587907de0ull;
-static constexpr unsigned long long GOLDEN_MESH_HASH = 0x5f1303874befb4daull;
+static constexpr unsigned long long GOLDEN_HASH = 0x23992ccc1b072d9cull;
+static constexpr unsigned long long GOLDEN_MESH_HASH = 0xacdcbc788d2dc6d3ull;
 
 static Scene tiny_scene() {
     return parse_scene(

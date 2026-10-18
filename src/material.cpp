@@ -9,7 +9,7 @@ bool Lambertian::scatter(const Ray&, const HitRecord& rec, Color& attenuation, R
     Vec3 dir = rec.normal + rng.unit_vector();
     if (dir.near_zero()) dir = rec.normal;  // degenerate sample opposite the normal
     scattered = Ray(rec.p, dir);
-    attenuation = albedo_;
+    attenuation = albedo_->value(rec.u, rec.v, rec.p);
     return true;
 }
 
@@ -17,7 +17,7 @@ bool Metal::scatter(const Ray& in, const HitRecord& rec, Color& attenuation, Ray
                     Rng& rng) const {
     Vec3 reflected = unit(reflect(in.direction, rec.normal)) + fuzz_ * rng.unit_vector();
     scattered = Ray(rec.p, reflected);
-    attenuation = albedo_;
+    attenuation = albedo_->value(rec.u, rec.v, rec.p);
     return dot(scattered.direction, rec.normal) > 0;
 }
 

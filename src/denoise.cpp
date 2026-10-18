@@ -47,7 +47,7 @@ Image denoise(const Image& color, const AovBuffers& aov, const DenoiseOptions& o
     }
     for (int iter = 0; iter < std::max(0, options.iterations); ++iter) {
         const int step = 1 << iter;
-        const double sigma_c2 = std::pow(options.sigma_color / std::pow(2.0, iter), 2.0) + 1e-6;
+        const double sigma_c2 = std::pow(options.sigma_color / std::pow(std::max(1.0, options.color_decay), iter), 2.0) + 1e-6;
         for (int y = 0; y < h; ++y) {
             for (int x = 0; x < w; ++x) {
                 const size_t p = static_cast<size_t>(y) * w + x;

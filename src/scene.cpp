@@ -151,6 +151,67 @@ std::shared_ptr<Hittable> place_mesh(Scene& scene, const std::string& key, const
     return std::make_shared<Instance>(it->second, to_world);
 }
 
+std::shared_ptr<Texture> find_texture(Scene& scene, Tokens& t) {
+    std::string name = t.word("texture name");
+    auto it = scene.textures.find(name);
+    if (it == scene.textures.end()) throw SceneError(t.line, "unknown texture '" + name + "'");
+    return it->second;
+}
+
+/// `texture NAME solid|checker|uvchecker|noise|image ...` registers a named texture.
+void parse_texture(Scene& scene, Tokens& t) {
+    std::string name = t.word("texture name");
+    std::string kind = t.word("texture kind");
+    std::shared_ptr<Texture> tex;
+    if (kind == "solid") {
+        tex = std::make_shared<SolidColor>(t.vec("colour"));
+    } else if (kind == "checker") {
+        double freq = t.number("frequency");
+        if (freq <= 0) throw SceneError(t.line, "checker frequency must be positive");
+        Color a = t.vec("even colour");
+        Color b = t.vec("odd colour");
+        tex = std::make_shared<CheckerTexture>(freq, a, b);
+    } else if (kind == "uvchecker") {
+        int cols = t.integer("columns"), rows = t.integer("rows");
+        if (cols <= 0 || rows <= 0) throw SceneError(t.line, "uvchecker needs positive columns and rows");
+        Color a = t.vec("even colour");
+        Color b = t.vec("odd colour");
+        tex = std::make_shared<UvCheckerTexture>(cols, rows, a, b);
+    } else if (kind == "noise") {
+        std::string style = t.word("noise style");
+        NoiseStyle ns;
+        if (style == "smooth") ns = NoiseStyle::kSmooth;
+        else if (style == "turbulence") ns = NoiseStyle::kTurbulence;
+        else if (style == "marble") ns = NoiseStyle::kMarble;
+        else throw SceneError(t.line, "unknown noise style '" + style + "'");
+        double scale = t.number("scale");
+        if (scale <= 0) throw SceneError(t.line, "noise scale must be positive");
+        Color lo = t.vec("low colour");
+        Color hi = t.vec("high colour");
+        tex = std::make_shared<NoiseTexture>(ns, scale, lo, hi);
+    } else if (kind == "image") {
+        std::string path = t.word("image path");
+        WrapMode wrap = WrapMode::kRepeat;
+        if (!t.done()) {
+            std::string w = t.word("wrap mode");
+            if (w == "clamp") wrap = WrapMode::kClamp;
+            else if (w != "repeat") throw SceneError(t.line, "wrap mode must be 'repeat' or 'clamp'");
+        }
+        std::string full = std::filesystem::path(path).is_absolute() || scene.base_dir.empty()
+                               ? path
+                               : (std::filesystem::path(scene.base_dir) / path).string();
+        try {
+            tex = ImageTexture::from_ppm_file(full, wrap);
+        } catch (const std::runtime_error& e) {
+            throw SceneError(t.line, e.what());
+        }
+    } else {
+        throw SceneError(t.line, "unknown texture kind '" + kind + "'");
+    }
+    t.expect_end();
+    scene.textures[name] = std::move(tex);
+}
+
 void parse_material(Scene& scene, Tokens& t) {
     std::string name = t.word("material name");
     std::string kind = t.word("material kind");
@@ -230,6 +291,8 @@ void parse_line(Scene& scene, Tokens& t) {
         t.expect_end();
     } else if (cmd == "camera") {
         parse_camera(scene, t);
+    } else if (cmd == "texture") {
+        parse_texture(scene, t);
     } else if (cmd == "material") {
         parse_material(scene, t);
     } else if (cmd == "sphere") {

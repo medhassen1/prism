@@ -15,7 +15,7 @@ static Image render_bundled(const char* name, int w, int spp) {
 }
 
 TEST(bundled_scenes_render_non_blank_and_not_saturated) {
-    for (const char* n : {"spheres", "dof", "triangles", "gallery", "lights", "cornell"}) {
+    for (const char* n : {"spheres", "dof", "triangles", "gallery", "lights", "cornell", "textures", "lighting"}) {
         Image img = render_bundled(n, 48, 4);
         Color avg = img.average();
         double lum = luminance(avg);

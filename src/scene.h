@@ -10,6 +10,7 @@
 #include "color.h"
 #include "hittable_list.h"
 #include "light.h"
+#include "post.h"
 #include "material.h"
 
 namespace prism {
@@ -42,6 +43,11 @@ struct Scene {
     CameraSettings camera;
     Background background;
     ToneMap tone_map = ToneMap::kNone;
+    // Post-processing hints from the file.
+    double exposure = 0;       // stops, applied before tone mapping
+    bool bloom = false;
+    BloomOptions bloom_options;
+    bool denoise = false;
     // Optional render hints from the file; zero means "not specified".
     int width = 0, height = 0, samples = 0, max_depth = 0;
     std::map<std::string, std::shared_ptr<Material>> materials;

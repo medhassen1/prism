@@ -6,3 +6,4 @@ build/
 .vscode/
 .DS_Store
 build-san/
+!scenes/textures/*.ppm

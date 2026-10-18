@@ -321,6 +321,7 @@ void parse_line(Scene& scene, Tokens& t) {
         if (mode == "none") scene.tone_map = ToneMap::kNone;
         else if (mode == "reinhard") scene.tone_map = ToneMap::kReinhard;
         else if (mode == "aces") scene.tone_map = ToneMap::kAces;
+        else if (mode == "filmic") scene.tone_map = ToneMap::kFilmic;
         else throw SceneError(t.line, "unknown tone map '" + mode + "'");
         t.expect_end();
     } else if (cmd == "background") {

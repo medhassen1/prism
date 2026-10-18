@@ -21,7 +21,7 @@ const char* const kUsage =
     "  -s, --samples N     samples per pixel (default 50)\n"
     "  -d, --depth N       maximum ray bounces (default 20)\n"
     "      --seed N        random seed (default 1)\n"
-    "      --tonemap M     none, reinhard or aces\n"
+    "      --tonemap M     none, reinhard, aces or filmic\n"
     "  -q, --quiet         no progress output\n"
     "      --ascii         also print a terminal preview of the result\n"
     "      --no-bvh        test every object per ray instead of using the BVH\n"
@@ -105,6 +105,7 @@ bool parse_args(const std::vector<std::string>& args, CliOptions& o, std::string
             if (m == "none") o.tone = ToneMap::kNone;
             else if (m == "reinhard") o.tone = ToneMap::kReinhard;
             else if (m == "aces") o.tone = ToneMap::kAces;
+            else if (m == "filmic") o.tone = ToneMap::kFilmic;
             else {
                 error = "unknown tone map '" + m + "'";
                 return false;

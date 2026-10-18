@@ -8,9 +8,15 @@
 
 namespace prism {
 
-enum class ToneMap { kNone, kReinhard, kAces };
+enum class ToneMap { kNone, kReinhard, kAces, kFilmic };
 
 inline double luminance(const Color& c) { return 0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z; }
+
+/// John Hable's "Uncharted 2" filmic curve, normalised so a white point of 11.2 maps to 1.
+inline double filmic_curve(double x) {
+    const double a = 0.15, b = 0.50, c = 0.10, d = 0.20, e = 0.02, f = 0.30;
+    return ((x * (a * x + c * b) + d * e) / (x * (a * x + b) + d * f)) - e / f;
+}
 
 /// Compress HDR radiance into [0, 1] before gamma encoding.
 inline Color tone_map(const Color& c, ToneMap mode) {
@@ -24,6 +30,11 @@ inline Color tone_map(const Color& c, ToneMap mode) {
                 const double a = 2.51, b = 0.03, cc = 2.43, d = 0.59, e = 0.14;
                 return std::clamp((x * (a * x + b)) / (x * (cc * x + d) + e), 0.0, 1.0);
             };
+            return {f(c.x), f(c.y), f(c.z)};
+        }
+        case ToneMap::kFilmic: {
+            const double white = 1.0 / filmic_curve(11.2);
+            auto f = [white](double x) { return std::clamp(filmic_curve(std::max(0.0, x) * 2.0) * white, 0.0, 1.0); };
             return {f(c.x), f(c.y), f(c.z)};
         }
     }

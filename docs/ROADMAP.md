@@ -18,9 +18,9 @@
 - [x] BVH equivalence tests, golden checksum, benchmark script
 
 ## Day 3 - Light transport
-- [ ] Textures (checker, noise, image)
-- [ ] Explicit light sampling
-- [ ] Path tracing with Russian roulette
+- [x] Textures (checker, UV checker, noise, image) and scene `texture` command
+- [x] Explicit light sampling: point, spot and area lights with shadow rays
+- [x] Iterative path tracing with Russian roulette
 
 ## Day 4 - Performance
 - [ ] Multithreaded tiles

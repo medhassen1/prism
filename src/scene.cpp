@@ -11,6 +11,7 @@
 #include "cylinder.h"
 #include "disk.h"
 #include "instance.h"
+#include "light.h"
 #include "mesh.h"
 #include "mesh_gen.h"
 #include "obj.h"
@@ -241,6 +242,47 @@ void parse_material(Scene& scene, Tokens& t) {
     scene.materials[name] = std::move(mat);
 }
 
+/// `light point POS INTENSITY`, `light spot POS TARGET INTENSITY INNER OUTER`,
+/// `light area CORNER EDGE_U EDGE_V RADIANCE` (also adds the visible emitting quad).
+void parse_light(Scene& scene, Tokens& t) {
+    std::string kind = t.word("light kind");
+    if (kind == "point") {
+        Point3 pos = t.vec("position");
+        Color intensity = t.vec("intensity");
+        t.expect_end();
+        scene.lights.push_back(std::make_shared<PointLight>(pos, intensity));
+    } else if (kind == "spot") {
+        Point3 pos = t.vec("position");
+        Point3 target = t.vec("target");
+        Color intensity = t.vec("intensity");
+        double inner = t.number("inner angle"), outer = t.number("outer angle");
+        t.expect_end();
+        try {
+            scene.lights.push_back(std::make_shared<SpotLight>(pos, target, intensity, inner, outer));
+        } catch (const std::invalid_argument& e) {
+            throw SceneError(t.line, e.what());
+        }
+    } else if (kind == "area") {
+        Point3 q = t.vec("corner");
+        Vec3 u = t.vec("edge u"), v = t.vec("edge v");
+        Color radiance = t.vec("radiance");
+        t.expect_end();
+        try {
+            scene.lights.push_back(std::make_shared<QuadLight>(q, u, v, radiance));
+        } catch (const std::invalid_argument& e) {
+            throw SceneError(t.line, e.what());
+        }
+        auto mat = std::make_shared<Emissive>(radiance, true);
+        auto pair = std::make_shared<HittableList>();
+        pair->add(std::make_shared<Triangle>(q, q + u, q + u + v, mat));
+        pair->add(std::make_shared<Triangle>(q, q + u + v, q + v, mat));
+        scene.world.add(pair);
+        scene.light_materials.push_back(mat);
+    } else {
+        throw SceneError(t.line, "unknown light kind '" + kind + "'");
+    }
+}
+
 void parse_camera(Scene& scene, Tokens& t) {
     // Keyword/value pairs in any order: from, at, up, fov, aperture, focus.
     while (!t.done()) {
@@ -298,6 +340,8 @@ void parse_line(Scene& scene, Tokens& t) {
         t.expect_end();
     } else if (cmd == "camera") {
         parse_camera(scene, t);
+    } else if (cmd == "light") {
+        parse_light(scene, t);
     } else if (cmd == "texture") {
         parse_texture(scene, t);
     } else if (cmd == "material") {

@@ -48,6 +48,8 @@ struct Scene {
     std::map<std::string, std::shared_ptr<Texture>> textures;
     /// Lights sampled explicitly by the path tracer.
     std::vector<std::shared_ptr<Light>> lights;
+    /// Materials of the visible quads that back area lights (kept alive with the scene).
+    std::vector<std::shared_ptr<Material>> light_materials;
 
     /// Directory that relative file references (OBJ paths) are resolved against.
     std::string base_dir;

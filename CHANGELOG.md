@@ -3,6 +3,10 @@
 ## [Unreleased]
 
 ### Added
+- Textures: solid, 3D checker, UV checker, Perlin noise (smooth, turbulence, marble) and PPM images; `texture` scene command and textured materials.
+- Point, spot and area lights with next-event estimation and shadow rays; `light` scene command.
+- Iterative path tracer with Russian roulette; golden hashes regenerated for the new sampling sequence.
+- Scenes `textures` and `lighting`; `scripts/make_brick.py`.
 - BVH with a binned surface area heuristic, iterative traversal and `--stats`; `--no-bvh` for comparison.
 - `bounding_box` on every shape, instance and list.
 - Triangle meshes with smooth shading and UV interpolation, each with its own BVH.

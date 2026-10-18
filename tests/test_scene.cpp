@@ -166,3 +166,27 @@ TEST(scene_scale_and_rotate_x_modifiers) {
     CHECK(r.world.hit(Ray({0, 0, 10}, {0, 0, -1}), Interval(0.001, kInfinity), rec));
     CHECK(std::fabs(rec.p.y) < 0.51);  // the axis now lies along z, so the top view is a circle
 }
+
+TEST(scene_post_processing_hints) {
+    Scene s = parse_scene("exposure -1.5\nbloom 0.4 2 0.05\ndenoise on\n");
+    CHECK_NEAR(s.exposure, -1.5, 1e-12);
+    CHECK(s.bloom);
+    CHECK_NEAR(s.bloom_options.strength, 0.4, 1e-12);
+    CHECK_NEAR(s.bloom_options.threshold, 2.0, 1e-12);
+    CHECK_NEAR(s.bloom_options.radius, 0.05, 1e-12);
+    CHECK(s.denoise);
+    Scene t = parse_scene("bloom 0.2\ndenoise off\n");
+    CHECK_NEAR(t.bloom_options.threshold, 1.0, 1e-12);  // defaults for the optional words
+    CHECK(!t.denoise);
+    CHECK(!parse_scene("bloom 0\n").bloom);
+    CHECK(!Scene().bloom && !Scene().denoise && Scene().exposure == 0);
+}
+
+TEST(scene_post_processing_errors) {
+    CHECK(throws_with("exposure 99\n", "within 20 stops", 1));
+    CHECK(throws_with("bloom -1\n", "must not be negative", 1));
+    CHECK(throws_with("bloom 0.3 -1\n", "threshold must not be negative", 1));
+    CHECK(throws_with("bloom 0.3 1 0\n", "radius must be in", 1));
+    CHECK(throws_with("denoise maybe\n", "'on' or 'off'", 1));
+    CHECK(throws_with("exposure\n", "expected", 1));
+}

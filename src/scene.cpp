@@ -216,17 +216,24 @@ void parse_material(Scene& scene, Tokens& t) {
     std::string name = t.word("material name");
     std::string kind = t.word("material kind");
     std::shared_ptr<Material> mat;
+    const bool textured = !t.done() && t.peek() == "texture" && (kind == "lambertian" || kind == "metal" || kind == "emissive");
+    if (textured) t.word("texture keyword");
     if (kind == "lambertian") {
-        mat = std::make_shared<Lambertian>(t.vec("albedo"));
+        mat = textured ? std::make_shared<Lambertian>(find_texture(scene, t)) : std::make_shared<Lambertian>(t.vec("albedo"));
     } else if (kind == "metal") {
-        Color c = t.vec("albedo");
-        mat = std::make_shared<Metal>(c, t.number("fuzz"));
+        if (textured) {
+            auto tex = find_texture(scene, t);
+            mat = std::make_shared<Metal>(tex, t.number("fuzz"));
+        } else {
+            Color c = t.vec("albedo");
+            mat = std::make_shared<Metal>(c, t.number("fuzz"));
+        }
     } else if (kind == "dielectric") {
         double ior = t.number("refraction index");
         if (ior <= 0) throw SceneError(t.line, "refraction index must be positive");
         mat = std::make_shared<Dielectric>(ior);
     } else if (kind == "emissive") {
-        mat = std::make_shared<Emissive>(t.vec("radiance"));
+        mat = textured ? std::make_shared<Emissive>(find_texture(scene, t)) : std::make_shared<Emissive>(t.vec("radiance"));
     } else {
         throw SceneError(t.line, "unknown material kind '" + kind + "'");
     }

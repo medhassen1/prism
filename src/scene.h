@@ -44,6 +44,7 @@ struct Scene {
     // Optional render hints from the file; zero means "not specified".
     int width = 0, height = 0, samples = 0, max_depth = 0;
     std::map<std::string, std::shared_ptr<Material>> materials;
+    std::map<std::string, std::shared_ptr<Texture>> textures;
 
     /// Directory that relative file references (OBJ paths) are resolved against.
     std::string base_dir;

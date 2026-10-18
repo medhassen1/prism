@@ -9,23 +9,12 @@ using namespace prism;
 
 namespace {
 
-Scene test_scene() {
-    return parse_scene(
-        "camera from 0 2 5 at 0 0.8 0 fov 40\n"
-        "texture board checker 3 0.2 0.2 0.2 0.9 0.9 0.9\n"
-        "material floor lambertian texture board\n"
-        "material red lambertian 0.8 0.15 0.1\n"
-        "material mirror metal 0.9 0.9 0.9 0\n"
-        "plane 0 0 0 0 1 0 floor\n"
-        "sphere -1.1 0.8 0 0.8 red\n"
-        "sphere 1.2 0.7 0.3 0.7 mirror\n"
-        "light area -1.5 4 -1 3 0 0 0 0 2 6 6 6\n");
-}
+Scene cornell_scene() { return load_scene(std::string(PRISM_SOURCE_DIR) + "/scenes/cornell.scene"); }
 
 RenderSettings settings(int spp, uint64_t seed) {
     RenderSettings rs;
     rs.width = 64;
-    rs.height = 36;
+    rs.height = 0;  // follow the scene aspect ratio
     rs.samples = spp;
     rs.max_depth = 6;
     rs.seed = seed;
@@ -54,18 +43,18 @@ AovBuffers flat_aov(int w, int h) {
 }  // namespace
 
 TEST(denoising_moves_a_noisy_render_closer_to_the_converged_image) {
-    Scene s = test_scene();
+    Scene s = cornell_scene();
     RenderResult ref = render_passes(s, settings(1500, 99));
     RenderResult noisy = render_passes(s, settings(8, 5));
     Image clean = denoise(noisy.image, noisy.aov);
     double before = psnr(noisy.image, ref.image, ToneMap::kReinhard);
     double after = psnr(clean, ref.image, ToneMap::kReinhard);
     std::cerr << "psnr before " << before << " dB, after " << after << " dB\n";
-    CHECK(after > before + 2.0);
+    CHECK(after > before + 4.0);
 }
 
 TEST(denoising_helps_across_several_noise_realisations) {
-    Scene s = test_scene();
+    Scene s = cornell_scene();
     RenderResult ref = render_passes(s, settings(1000, 123));
     for (uint64_t seed : {1, 2, 3}) {
         RenderResult noisy = render_passes(s, settings(4, seed));

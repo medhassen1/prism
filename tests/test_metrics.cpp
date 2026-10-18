@@ -71,3 +71,18 @@ TEST(mismatched_sizes_are_rejected) {
 TEST(empty_images_compare_as_equal) {
     CHECK_NEAR(mse(Image(), Image()), 0.0, 1e-15);
 }
+
+TEST(rgb8_psnr_matches_the_textbook_formula) {
+    std::vector<uint8_t> a(30, 100), b(30, 100);
+    CHECK_NEAR(psnr_rgb8(a, b), 100.0, 1e-12);
+    b.assign(30, 110);
+    CHECK_NEAR(psnr_rgb8(a, b), 20.0 * std::log10(255.0 / 10.0), 1e-9);
+    bool threw = false;
+    try {
+        psnr_rgb8(a, std::vector<uint8_t>(29, 0));
+    } catch (const std::invalid_argument&) {
+        threw = true;
+    }
+    CHECK(threw);
+    CHECK_NEAR(psnr_rgb8({}, {}), 100.0, 1e-12);
+}

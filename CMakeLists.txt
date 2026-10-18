@@ -22,8 +22,10 @@ endif()
 
 file(GLOB LIB_SOURCES CONFIGURE_DEPENDS src/*.cpp)
 list(REMOVE_ITEM LIB_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp)
+find_package(Threads REQUIRED)
 add_library(prism_lib STATIC ${LIB_SOURCES})
 target_include_directories(prism_lib PUBLIC src)
+target_link_libraries(prism_lib PUBLIC Threads::Threads)
 
 add_executable(prism src/main.cpp)
 target_link_libraries(prism prism_lib)

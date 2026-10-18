@@ -116,3 +116,18 @@ TEST(gamma_and_tone_mapping) {
     CHECK_EQ(tone_map({7, 8, 9}, ToneMap::kNone), Color(7, 8, 9));
     CHECK_NEAR(luminance({1, 1, 1}), 1.0, 1e-9);
 }
+
+TEST(filmic_tone_map_is_monotonic_bounded_and_maps_black_to_black) {
+    CHECK_NEAR(tone_map({0, 0, 0}, ToneMap::kFilmic).x, 0.0, 1e-9);
+    double prev = -1;
+    for (double x = 0; x <= 20; x += 0.25) {
+        double v = tone_map({x, x, x}, ToneMap::kFilmic).y;
+        CHECK(v >= prev - 1e-12);
+        CHECK(v >= 0.0 && v <= 1.0);
+        prev = v;
+    }
+    CHECK(tone_map({11.2 / 2, 0, 0}, ToneMap::kFilmic).x > 0.99);  // the curve's white point
+    Color mid = tone_map({0.18, 0.18, 0.18}, ToneMap::kFilmic);
+    CHECK(mid.x > 0.1 && mid.x < 0.5);
+    CHECK_NEAR(tone_map({-3, 0, 0}, ToneMap::kFilmic).x, 0.0, 1e-9);  // negative light clamps to black
+}

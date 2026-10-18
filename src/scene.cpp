@@ -1,5 +1,6 @@
 #include "scene.h"
 
+#include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -323,6 +324,28 @@ void parse_line(Scene& scene, Tokens& t) {
         else if (mode == "aces") scene.tone_map = ToneMap::kAces;
         else if (mode == "filmic") scene.tone_map = ToneMap::kFilmic;
         else throw SceneError(t.line, "unknown tone map '" + mode + "'");
+        t.expect_end();
+    } else if (cmd == "exposure") {
+        scene.exposure = t.number("stops");
+        if (std::fabs(scene.exposure) > 20) throw SceneError(t.line, "exposure must be within 20 stops of zero");
+        t.expect_end();
+    } else if (cmd == "bloom") {
+        double strength = t.number("strength");
+        if (strength < 0) throw SceneError(t.line, "bloom strength must not be negative");
+        BloomOptions b;
+        b.strength = strength;
+        if (!t.done()) b.threshold = t.number("threshold");
+        if (!t.done()) b.radius = t.number("radius");
+        if (b.threshold < 0) throw SceneError(t.line, "bloom threshold must not be negative");
+        if (b.radius <= 0 || b.radius > 0.5) throw SceneError(t.line, "bloom radius must be in (0, 0.5]");
+        t.expect_end();
+        scene.bloom = strength > 0;
+        scene.bloom_options = b;
+    } else if (cmd == "denoise") {
+        std::string mode = t.word("on|off");
+        if (mode == "on") scene.denoise = true;
+        else if (mode == "off") scene.denoise = false;
+        else throw SceneError(t.line, "denoise must be 'on' or 'off'");
         t.expect_end();
     } else if (cmd == "background") {
         std::string kind = t.word("background kind");

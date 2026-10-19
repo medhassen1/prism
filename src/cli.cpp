@@ -2,10 +2,16 @@
 
 #include <chrono>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <sstream>
 
 #include "ascii.h"
+#include "denoise.h"
 #include "image.h"
+#include "metrics.h"
+#include "post.h"
 #include "render.h"
 #include "scene.h"
 
@@ -239,9 +245,56 @@ int run_cli(const std::vector<std::string>& args, std::ostream& out, std::ostrea
         resolve_settings(scene, requested, o.width_given || o.height > 0, o.samples_given, o.depth_given);
     if (!o.tone_given) o.tone = scene.tone_map;
 
+    settings.threads = o.threads;
+    settings.tile = o.tile;
+    settings.pass_samples = o.pass_samples;
+    settings.time_limit = o.time_limit;
+    // A time budget on its own means "keep refining until time is up".
+    if (o.time_limit > 0 && !o.samples_given) settings.samples = 100000;
+    const bool use_denoise = o.denoise_given ? o.denoise : scene.denoise;
+    settings.collect_aov = use_denoise;
+
+    const double exposure = o.exposure_given ? o.exposure : scene.exposure;
+    bool use_bloom = scene.bloom;
+    BloomOptions bloom = scene.bloom_options;
+    if (o.bloom_given) {
+        use_bloom = o.bloom > 0;
+        bloom.strength = o.bloom;
+    }
+    // Everything that happens between the linear render and the tone map.
+    auto finish = [&](Image img) {
+        if (exposure != 0) apply_exposure(img, exposure);
+        if (use_bloom) apply_bloom(img, bloom);
+        return img;
+    };
+    auto encode = [&](const Image& img) {
+        return ends_with(o.output_path, ".png") ? encode_png(img, o.tone) : encode_ppm(img, o.tone);
+    };
+    auto write_atomically = [&](const Image& img) {
+        const std::string tmp_path = o.output_path + ".partial";
+        if (!write_file(tmp_path, encode(img))) return false;
+        std::error_code ec;
+        std::filesystem::rename(tmp_path, o.output_path, ec);
+        return !ec;
+    };
+
     auto start = std::chrono::steady_clock::now();
+    auto last_snapshot = start;
     int last_pct = -1;
-    Image img = render(scene, settings, [&](int done, int total) {
+    PassCallback on_pass;
+    if (o.snapshot > 0) {
+        on_pass = [&](const Image& current, int done, int pass) {
+            auto now = std::chrono::steady_clock::now();
+            if (std::chrono::duration<double>(now - last_snapshot).count() >= o.snapshot) {
+                last_snapshot = now;
+                if (write_atomically(finish(current)) && !o.quiet) {
+                    err << "snapshot after pass " << pass + 1 << " (" << done << " spp)\n";
+                }
+            }
+            return true;
+        };
+    }
+    RenderResult result = render_passes(scene, settings, on_pass, [&](int done, int total) {
         if (o.quiet) return;
         int pct = done * 100 / total;
         if (pct != last_pct && pct % 10 == 0) {
@@ -251,15 +304,45 @@ int run_cli(const std::vector<std::string>& args, std::ostream& out, std::ostrea
     });
     double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
 
-    std::string bytes = ends_with(o.output_path, ".png") ? encode_png(img, o.tone) : encode_ppm(img, o.tone);
-    if (!write_file(o.output_path, bytes)) {
+    Image noisy = finish(result.image);
+    Image img = noisy;
+    if (use_denoise) {
+        DenoiseOptions d;
+        d.sigma_color *= o.denoise_strength;
+        img = finish(denoise(result.image, result.aov, d));
+    }
+
+    if (!o.reference_path.empty()) {
+        std::ifstream f(o.reference_path, std::ios::binary);
+        std::stringstream ss;
+        ss << f.rdbuf();
+        int rw = 0, rh = 0;
+        std::vector<uint8_t> ref;
+        if (!f || !decode_ppm(ss.str(), rw, rh, ref)) {
+            err << "prism: cannot read reference PPM '" << o.reference_path << "'\n";
+            return 66;
+        }
+        if (rw != img.width() || rh != img.height()) {
+            err << "prism: reference is " << rw << "x" << rh << " but the render is " << img.width() << "x"
+                << img.height() << "\n";
+            return 65;
+        }
+        out << "psnr vs reference: " << psnr_rgb8(noisy.to_rgb8(o.tone), ref) << " dB";
+        if (use_denoise) out << " raw, " << psnr_rgb8(img.to_rgb8(o.tone), ref) << " dB denoised";
+        out << "\n";
+    }
+
+    if (!write_atomically(img)) {
         err << "prism: cannot write '" << o.output_path << "'\n";
         return 73;
     }
     if (o.ascii) out << to_ascii(img, 72, o.tone);
     if (!o.quiet) {
-        out << "wrote " << o.output_path << " (" << img.width() << "x" << img.height() << ", "
-            << settings.samples << " spp, " << secs << "s)\n";
+        out << "wrote " << o.output_path << " (" << img.width() << "x" << img.height() << ", " << result.samples
+            << " spp";
+        if (result.passes > 1) out << " in " << result.passes << " passes";
+        if (result.stopped_early) out << ", stopped at the time limit";
+        out << ", " << secs << "s)\n";
         ImageStats st = img.stats();
         out << "mean luminance " << st.mean_luminance << ", peak " << st.max_luminance << "\n";
         if (st.non_finite > 0) {

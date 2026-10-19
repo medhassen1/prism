@@ -110,6 +110,15 @@ converged reference. `post.h` applies exposure and a Gaussian bloom before
 tone mapping, and `color.h` holds the tone maps (none, Reinhard, ACES, Hable
 filmic).
 
+## Determinism
+
+All randomness flows from xoshiro256** generators seeded from `--seed`, one per
+(pass, tile). Given the same scene, size, samples, depth, tile size and seed the
+output is bit-identical for any thread count, which the golden-image test and
+`scripts/bench_threads.sh` both rely on. The golden hash was checked in Debug
+and Release builds; it may change if a different libm or compiler flags alter
+floating point rounding.
+
 ## Testing
 
 `tests/harness.h` is a 60-line framework (`TEST`, `CHECK`, `CHECK_NEAR`).

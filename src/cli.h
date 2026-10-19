@@ -18,6 +18,18 @@ struct CliOptions {
     bool width_given = false, samples_given = false, depth_given = false;
     bool tone_given = false;
     ToneMap tone = ToneMap::kNone;
+    int threads = 1;           // 0 = hardware concurrency
+    int tile = 16;
+    int pass_samples = 0;
+    double time_limit = 0;     // seconds
+    double snapshot = 0;       // seconds between intermediate writes of the output file
+    bool denoise = false, denoise_given = false;
+    double denoise_strength = 1.0;
+    std::string reference_path;
+    bool exposure_given = false;
+    double exposure = 0;
+    bool bloom_given = false;
+    double bloom = 0;
     bool quiet = false;
     bool ascii = false;
     bool no_bvh = false;

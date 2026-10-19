@@ -22,6 +22,16 @@ const char* const kUsage =
     "  -d, --depth N       maximum ray bounces (default 20)\n"
     "      --seed N        random seed (default 1)\n"
     "      --tonemap M     none, reinhard, aces or filmic\n"
+    "      --exposure EV   exposure compensation in stops (default 0)\n"
+    "      --bloom S       add a glow around bright areas with strength S (0 = off)\n"
+    "  -j, --threads N     worker threads; 0 uses every core (default 1)\n"
+    "      --tile N        tile edge in pixels (default 16)\n"
+    "      --pass-samples N  samples per progressive pass (default: all in one)\n"
+    "      --time SEC      stop after the first pass that ends past SEC seconds\n"
+    "      --snapshot SEC  rewrite the output every SEC seconds while rendering\n"
+    "      --denoise       filter noise using albedo, normal and depth buffers\n"
+    "      --denoise-strength X  scale the colour tolerance of the filter (default 1)\n"
+    "      --reference F   report PSNR against a reference PPM (before and after denoising)\n"
     "  -q, --quiet         no progress output\n"
     "      --ascii         also print a terminal preview of the result\n"
     "      --no-bvh        test every object per ray instead of using the BVH\n"
@@ -36,6 +46,15 @@ bool parse_int(const std::string& s, long long lo, long long hi, long long& out)
     char* end = nullptr;
     long long v = std::strtoll(s.c_str(), &end, 10);
     if (*end != '\0' || v < lo || v > hi) return false;
+    out = v;
+    return true;
+}
+
+bool parse_double(const std::string& s, double lo, double hi, double& out) {
+    if (s.empty()) return false;
+    char* end = nullptr;
+    double v = std::strtod(s.c_str(), &end);
+    if (*end != '\0' || !(v >= lo && v <= hi)) return false;  // also rejects NaN
     out = v;
     return true;
 }
@@ -61,6 +80,15 @@ bool parse_args(const std::vector<std::string>& args, CliOptions& o, std::string
             std::string s;
             if (!value(name, s)) return false;
             if (!parse_int(s, lo, hi, dst)) {
+                error = std::string("invalid value for ") + name + ": '" + s + "'";
+                return false;
+            }
+            return true;
+        };
+        auto double_value = [&](const char* name, double lo, double hi, double& dst) {
+            std::string s;
+            if (!value(name, s)) return false;
+            if (!parse_double(s, lo, hi, dst)) {
                 error = std::string("invalid value for ") + name + ": '" + s + "'";
                 return false;
             }
@@ -111,6 +139,35 @@ bool parse_args(const std::vector<std::string>& args, CliOptions& o, std::string
                 return false;
             }
             o.tone_given = true;
+        } else if (a == "-j" || a == "--threads") {
+            if (!int_value("--threads", 0, 1024, n)) return false;
+            o.threads = static_cast<int>(n);
+        } else if (a == "--tile") {
+            if (!int_value("--tile", 1, 4096, n)) return false;
+            o.tile = static_cast<int>(n);
+        } else if (a == "--pass-samples") {
+            if (!int_value("--pass-samples", 1, 1000000, n)) return false;
+            o.pass_samples = static_cast<int>(n);
+        } else if (a == "--time") {
+            if (!double_value("--time", 0.0, 1e7, o.time_limit)) return false;
+        } else if (a == "--snapshot") {
+            if (!double_value("--snapshot", 0.0, 1e7, o.snapshot)) return false;
+        } else if (a == "--denoise") {
+            o.denoise = true;
+            o.denoise_given = true;
+        } else if (a == "--no-denoise") {
+            o.denoise = false;
+            o.denoise_given = true;
+        } else if (a == "--denoise-strength") {
+            if (!double_value("--denoise-strength", 0.01, 100.0, o.denoise_strength)) return false;
+        } else if (a == "--reference") {
+            if (!value("--reference", o.reference_path)) return false;
+        } else if (a == "--exposure") {
+            if (!double_value("--exposure", -20.0, 20.0, o.exposure)) return false;
+            o.exposure_given = true;
+        } else if (a == "--bloom") {
+            if (!double_value("--bloom", 0.0, 100.0, o.bloom)) return false;
+            o.bloom_given = true;
         } else if (!a.empty() && a[0] == '-') {
             error = "unknown option '" + a + "'";
             return false;

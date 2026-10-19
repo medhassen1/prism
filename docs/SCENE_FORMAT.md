@@ -17,7 +17,7 @@ shape uses it.
 | `tonemap MODE`     | `none` (default), `reinhard`, `aces` or `filmic` |
 | `exposure STOPS`   | brightness in photographic stops, within 20 of 0 (default 0) |
 | `bloom S [T [R]]`  | glow strength `S`, brightness threshold `T` (default 1) and blur radius `R` as a fraction of the width, up to 0.5 (default 0.03); 0 disables |
-| `denoise on|off`   | filter noise by default (the CLI's `--denoise` / `--no-denoise` override it) |
+| `denoise MODE`     | `on` or `off`: filter noise by default (the CLI's `--denoise` and `--no-denoise` override it) |
 
 ## Background
 

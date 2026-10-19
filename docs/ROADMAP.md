@@ -28,6 +28,6 @@
 - [x] Edge-avoiding a-trous denoiser with albedo/normal/depth buffers, image metrics, post effects
 
 ## Day 5 - Release
-- [ ] Benchmarks
-- [ ] Documentation polish
-- [ ] CI matrix and release builds
+- [x] Benchmarks: throughput, BVH speedup, thread scaling and denoiser quality (docs/BENCHMARKS.md)
+- [x] Documentation: README, architecture, scene format and changelog brought up to date
+- [x] CI matrix (GCC, Clang, macOS, sanitizers, TSan) and tag-driven release archives

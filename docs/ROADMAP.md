@@ -23,9 +23,9 @@
 - [x] Iterative path tracing with Russian roulette
 
 ## Day 4 - Performance
-- [ ] Multithreaded tiles
-- [ ] Progressive output
-- [ ] Denoise pass
+- [x] Multithreaded tiles with per-tile random streams (output independent of thread count)
+- [x] Progressive output: multi-pass rendering, snapshots, time budget
+- [x] Edge-avoiding a-trous denoiser with albedo/normal/depth buffers, image metrics, post effects
 
 ## Day 5 - Release
 - [ ] Benchmarks

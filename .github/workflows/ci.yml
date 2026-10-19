@@ -7,15 +7,33 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    name: build and test (${{ matrix.os }}, ${{ matrix.compiler }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, compiler: gcc, cc: gcc, cxx: g++ }
+          - { os: ubuntu-latest, compiler: clang, cc: clang, cxx: clang++ }
+          - { os: macos-latest, compiler: clang, cc: clang, cxx: clang++ }
+    env:
+      CC: ${{ matrix.cc }}
+      CXX: ${{ matrix.cxx }}
     steps:
       - uses: actions/checkout@v4
-      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPRISM_WERROR=ON
       - run: cmake --build build -j
       - run: ./build/prism_tests
-      - run: ./build/prism scenes/spheres.scene -o build/out.ppm -w 120 -s 8
+      - name: Smoke render
+        run: ./build/prism scenes/spheres.scene -o build/out.png -w 120 -s 8 -j 0 -q
+      - name: Thread-count determinism
+        run: |
+          ./build/prism scenes/cornell.scene -o build/t1.ppm -w 96 -s 8 -j 1 -q
+          ./build/prism scenes/cornell.scene -o build/t4.ppm -w 96 -s 8 -j 4 -q
+          cmp build/t1.ppm build/t4.ppm
 
   sanitize:
+    name: ASan and UBSan
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,13 +41,34 @@ jobs:
       - run: cmake --build build -j
       - run: ./build/prism_tests
 
-  render:
+  tsan:
+    name: ThreadSanitizer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DPRISM_TSAN=ON -DPRISM_WERROR=ON
+      - run: cmake --build build -j
+      - run: ./build/prism_tests
+
+  benchmark:
+    name: benchmark smoke test
     runs-on: ubuntu-latest
     needs: build
     steps:
       - uses: actions/checkout@v4
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
-      - run: scripts/render_all.sh build/gallery -w 160 -s 8
+      - run: scripts/bench_throughput.sh -w 80 -s 2 scenes/cornell.scene scenes/spheres.scene
+      - run: scripts/bench_threads.sh -w 96 -s 4 scenes/cornell.scene 1 2
+      - run: scripts/bench_bvh.sh scenes/models.scene
+
+  render:
+    name: render the gallery
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
+      - run: scripts/render_all.sh build/gallery -w 160 -s 8 -j 0
       - uses: actions/upload-artifact@v4
         with:
           name: gallery
